@@ -35,6 +35,11 @@ Rustig, zakelijk, licht. Kleuren en maten alleen in `src/styles.css`. Geen schad
 hoofdletterlabels. Per scherm één hoofdzaak. Invoervelden minstens 16 px. Niet bouwen: doelen, rusttimer,
 voorgestelde gewichten, PR-meldingen, competitie, pushmeldingen, likes, reacties en 1RM (ook niet geschat).
 
+## Openingsfoto
+Joost wil een grappige foto met bijschrift op de openingspagina (de feed, na inloggen; nooit op het openbare inlogscherm).
+In het voorbeeld komt die uit `prive/opening.jpg` (niet in git). In de echte app: laten kiezen in Profiel en bewaren in de
+afgeschermde opslag. De naam van zijn vriendin staat in `.env.local`; in de app komt die uit haar profiel.
+
 ## Privacy
 Nooit in de repository: trainingsdata, foto's, WhatsApp-export, geheime sleutels. De repository is openbaar.
 

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { LineChart } from '../components/LineChart'
 import { Screen } from '../components/ui'
@@ -6,6 +7,7 @@ import { dayLabel, history, legday, sessions, today, trained } from './data'
 
 export function Feed() {
   const go = useNavigate()
+  const [photo, setPhoto] = useState(true)
   const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay() + 6) % 7))
   const week = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'].map((name, i) => {
     const d = new Date(monday); d.setDate(monday.getDate() + i)
@@ -22,6 +24,10 @@ export function Feed() {
         </ol>
         <button className="primary" onClick={() => go('/trainen')}>Training starten</button>
       </section>
+      <figure className="card opening" hidden={!photo}>
+        <img src="/Hatsa/prive/opening.jpg" alt="" onError={() => setPhoto(false)} />
+        <figcaption>Eerst water. Dan Hatsa!</figcaption>
+      </figure>
       <section className="card">
         <div><h2>Squat</h2><p className="muted">{progress(points).text} dan drie maanden geleden</p></div>
         <LineChart name="Squat" unit="kg" data={points.map((p) => ({ date: p.date, value: p.weight, label: `${nl(p.weight)} kg x ${p.reps}` }))} />

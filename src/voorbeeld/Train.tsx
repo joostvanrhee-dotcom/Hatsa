@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Segments } from '../components/Segments'
 import { Screen } from '../components/ui'
 import { nl } from '../lib/progress'
-import { legday, people, type Who } from './data'
+import { legday, partner, people, type Who } from './data'
 
 type SetRow = { kg: number; reps: number; done: boolean }
 type Log = Record<Who, SetRow[][]>
@@ -37,7 +37,7 @@ export function Train() {
 
   if (stage === 'start') return (
     <Screen title="Trainen">
-      <label className="card switch"><span className="grow">Samen met Lisa<small>Om en om loggen op deze telefoon</small></span>
+      <label className="card switch"><span className="grow">Samen met {partner}<small>Om en om loggen op deze telefoon</small></span>
         <input type="checkbox" role="switch" checked={together} onChange={(e) => setTogether(e.target.checked)} /></label>
       <section className="card list">
         {['Legday', 'Upper body', 'Full body', 'Core', 'Stairmaster', 'Incline walking'].map((t, i) => (
@@ -74,7 +74,7 @@ export function Train() {
   function save() {
     change(who, at, { done: true })
     if (editing !== null) return setEditing(null)
-    const other: Who = who === 'Joost' ? 'Lisa' : 'Joost'
+    const other: Who = who === 'Joost' ? partner : 'Joost'
     if (together && log[other][current].some((s) => !s.done)) setWho(other)
   }
   const finished = active.every((w) => log[w][current].every((s) => s.done))
