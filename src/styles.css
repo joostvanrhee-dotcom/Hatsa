@@ -276,3 +276,6 @@ dialog::backdrop { background: rgb(27 29 33 / 0.4); }
 .map circle { fill: var(--accent); stroke: var(--surface); stroke-width: 3; }
 .map .start { fill: var(--surface); stroke: var(--accent); }
 .map small, .map a { position: absolute; right: 0; bottom: 0; padding: 2px 8px; font-size: 12px; background: var(--surface); color: var(--muted); border-top-left-radius: 8px; text-decoration: none; }
+
+/* Kop van een tweede deel op hetzelfde scherm */
+.part { margin-top: 12px; }

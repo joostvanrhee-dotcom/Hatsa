@@ -48,9 +48,9 @@ export function Feed() {
   if (!data) return <Screen title="Hatsa!">{null}</Screen>
   const week = weekOf(data.mine), row = streak(data.mine)
   return (
-    <Screen title="Hatsa!" right={row > 0 && <Link className="streak" to="/overzicht">{streakText(row)}</Link>}>
+    <Screen title="Hatsa!" right={row > 0 && <Link className="streak" to="/stats">{streakText(row)}</Link>}>
       <section className="card">
-        <Link className="plainlink" to="/overzicht" aria-label="Kalender en overzicht"><ol className="week" aria-label="Deze week">{week.map((d) => (
+        <Link className="plainlink" to="/stats" aria-label="Kalender en overzicht"><ol className="week" aria-label="Deze week">{week.map((d) => (
           <li key={d.name} className={`${d.done ? 'done' : ''} ${d.now ? 'now' : ''}`} aria-label={`${d.name}${d.done ? ', getraind' : ''}`}><i />{d.name}</li>))}</ol></Link>
         <button className="primary" onClick={() => go(data.active ? `/training/${data.active.id}` : '/trainen')}>
           {data.active ? `${data.active.title || 'Training'} hervatten` : 'Training starten'}</button>

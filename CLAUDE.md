@@ -7,7 +7,7 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 ## Stand
 - Fase 1 (basis): gebouwd, gekoppeld aan de echte Supabase (migratie 0001 gedraaid op 30-12-2026). Inloggen op de iPhones moet Joost nog bevestigen.
 - Fase 2 (loggen) en de import: gebouwd en getest. Migratie 0002 is gedraaid op 30-12-2026; die dus nooit meer wijzigen.
-- Fase 3 stap 1 (statspagina: kracht, cardio, totalen): gebouwd. Stap 2 (streak, kalender, maand- en jaaroverzicht op `/overzicht`): gebouwd.
+- Fase 3 stap 1 (statspagina: kracht, cardio, totalen): gebouwd. Stap 2 (streak, kalender, maand- en jaaroverzicht): gebouwd. Staat sinds 30-12-2026 bovenaan Stats, op verzoek van Joost; de grafieken staan eronder bij Vooruitgang.
 - Handmatig invoeren (gewicht, hardlopen, fietsen) en export: vervallen, keuze van Joost op 30-12-2026. Niet bouwen.
 - Fase 4 (Garmin): gebouwd in migratie 0003 en scherm `/garmin`. Migratie 0003 is gedraaid op 30-12-2026; die dus nooit meer wijzigen. Joost heeft gekoppeld; zijn sleutel verloopt eind december 2027.
 

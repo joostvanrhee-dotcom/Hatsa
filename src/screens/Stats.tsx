@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { LineChart } from '../components/LineChart'
-import { Link } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { PersonSwitch } from '../components/PersonSwitch'
 import { Segments } from '../components/Segments'
 import { Empty, Screen } from '../components/ui'
@@ -13,6 +13,7 @@ import { count, mass, time } from '../lib/overview'
 import { useStore } from '../lib/store'
 import { finished, incline, isCardio, setsOf, workoutVolume, type FullWorkout } from '../lib/training'
 import type { Exercise, Outing, SetValues } from '../lib/types'
+import { Overview } from './Overview'
 
 const PERIODS = { '4 weken': 28, '3 maanden': 91, '1 jaar': 365, Alles: Infinity }
 type Period = keyof typeof PERIODS
@@ -70,12 +71,12 @@ function Outside({ sport, list }: { sport: string; list: Outing[] }) {
 
 export function Stats() {
   const { db } = useStore()
-  const [who, setWho] = useState(db.userId), [period, setPeriod] = useState<Period>('3 maanden')
+  const [params, setParams] = useSearchParams(), who = params.get('wie') ?? db.userId, [period, setPeriod] = useState<Period>('3 maanden')
   const workouts = useLiveQuery(async () => ({ who, list: await finished(db, who), out: await outings(db, who) }), [db, who])
 
-  const head = <PersonSwitch value={who} onChange={setWho} />
+  const head = <PersonSwitch value={who} onChange={(wie) => setParams((p) => { const next = new URLSearchParams(p); next.set('wie', wie); next.delete('dag'); return next }, { replace: true })} />
   if (!workouts || workouts.who !== who) return <Screen title="Stats">{head}</Screen>
-  if (!workouts.list.length && !workouts.out.length) return <Screen title="Stats">{head}<Empty title="Nog niets te zien">Na de eerste training verschijnt hier de vooruitgang.</Empty></Screen>
+  if (!workouts.list.length && !workouts.out.length) return <Screen title="Stats">{head}<Empty title="Nog niets te zien">Na de eerste training verschijnen hier je kalender en vooruitgang.</Empty></Screen>
 
   const span = PERIODS[period], today = dayKey(new Date()), ago = (w: FullWorkout) => daysBetween(dayKey(w.started_at), today)
   const now = workouts.list.filter((w) => ago(w) < span), before = workouts.list.filter((w) => ago(w) >= span && ago(w) < span * 2)
@@ -88,6 +89,9 @@ export function Stats() {
   return (
     <Screen title="Stats">
       {head}
+      <Overview who={who} list={workouts.list} out={workouts.out} />
+
+      <h2 className="part">Vooruitgang</h2>
       <Segments label="Periode" options={Object.keys(PERIODS) as Period[]} value={period} onChange={setPeriod} />
       {!now.length && !out.length && <Empty title="Geen trainingen in deze periode">Kies een langere periode om eerdere trainingen te zien.</Empty>}
 
@@ -109,7 +113,6 @@ export function Stats() {
           <div><dt>Volume</dt><dd>{mass(volume(now))}</dd></div></dl>
         {before.length > 0 && <p className="muted">{period === '1 jaar' ? 'Het jaar ervoor' : `De ${period} ervoor`}: {count(before.length)}, {mass(volume(before))} volume</p>}
       </section>}
-      <Link className="secondary button" to={`/overzicht?wie=${who}`}>Kalender en overzicht</Link>
     </Screen>
   )
 }
