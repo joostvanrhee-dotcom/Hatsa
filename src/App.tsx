@@ -11,7 +11,7 @@ function Shell() {
   return (
     <HashRouter>
       <Routes>
-        <Route path="/" element={<Screen title="Hatsa"><Empty title="Nog geen trainingen">Hier komen straks jullie trainingen, met de nieuwste bovenaan.</Empty></Screen>} />
+        <Route path="/" element={<Screen title="Hatsa!"><Empty title="Nog geen trainingen">Hier komen straks jullie trainingen, met de nieuwste bovenaan.</Empty></Screen>} />
         <Route path="/trainen" element={<Screen title="Trainen"><Empty title="Loggen volgt in fase 2">Je sjablonen staan al klaar in de database.</Empty></Screen>} />
         <Route path="/stats" element={<Screen title="Stats"><Empty title="Nog niets te zien">Na je eerste training verschijnt hier je vooruitgang.</Empty></Screen>} />
         <Route path="/profiel" element={<Profile />} />

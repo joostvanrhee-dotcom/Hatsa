@@ -42,7 +42,7 @@ async function login(page: Page) {
   await page.getByLabel('E-mail').fill('anna@example.com')
   await page.getByLabel('Wachtwoord').fill('goed-wachtwoord')
   await page.getByRole('button', { name: 'Inloggen' }).click()
-  await expect(page.getByRole('heading', { name: 'Hatsa' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Hatsa!' })).toBeVisible()
   await expect(page.getByRole('navigation')).toBeVisible()
 }
 

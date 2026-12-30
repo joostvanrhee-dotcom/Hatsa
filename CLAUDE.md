@@ -1,4 +1,4 @@
-# Hatsa
+# Hatsa!
 
 PWA waarmee Joost en zijn vriendin gymsessies loggen en vooruitgang zien. Joost programmeert niet:
 communiceer in kort Nederlands, met genummerde klikstappen. Vraag hem alleen iets bij kosten,
@@ -37,3 +37,6 @@ voorgestelde gewichten, PR-meldingen, competitie, pushmeldingen, likes, reacties
 
 ## Privacy
 Nooit in de repository: trainingsdata, foto's, WhatsApp-export, geheime sleutels. De repository is openbaar.
+
+## Naam
+De app heet **Hatsa!**, met uitroepteken (keuze van Joost). Schrijf dat zo in de app en in berichten. In webadressen en bestandsnamen blijft het `Hatsa`.

@@ -23,7 +23,7 @@ export default defineConfig({
       includeAssets: ['apple-touch-icon.png', 'favicon-32.png', 'icon.svg'],
       workbox: { globPatterns: ['**/*.{js,css,html,woff2}'], navigateFallback: '/Hatsa/index.html', cleanupOutdatedCaches: true },
       manifest: {
-        id: '/Hatsa/', name: 'Hatsa', short_name: 'Hatsa', lang: 'nl',
+        id: '/Hatsa/', name: 'Hatsa!', short_name: 'Hatsa!', lang: 'nl',
         description: 'Trainingen loggen en vooruitgang zien.',
         start_url: '/Hatsa/', scope: '/Hatsa/', display: 'standalone', orientation: 'portrait',
         theme_color: '#F4F6F9', background_color: '#F4F6F9',
