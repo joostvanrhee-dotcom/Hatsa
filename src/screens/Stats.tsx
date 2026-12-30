@@ -1,14 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { LineChart } from '../components/LineChart'
+import { Link } from 'react-router-dom'
+import { PersonSwitch } from '../components/PersonSwitch'
 import { Segments } from '../components/Segments'
 import { Empty, Screen } from '../components/ui'
-import { useAuth } from '../lib/auth'
 import { dayKey, daysBetween } from '../lib/dates'
 import { kindName } from '../lib/exercises'
 import { metricsFor, nl, progress, type Progress } from '../lib/progress'
-import { useNames, useStore } from '../lib/store'
-import { incline, isCardio, load, setsOf, workoutVolume, type FullWorkout } from '../lib/training'
+import { count, mass, time } from '../lib/overview'
+import { useStore } from '../lib/store'
+import { finished, incline, isCardio, setsOf, workoutVolume, type FullWorkout } from '../lib/training'
 import type { Exercise, SetValues } from '../lib/types'
 
 const PERIODS = { '4 weken': 28, '3 maanden': 91, '1 jaar': 365, Alles: Infinity }
@@ -32,10 +34,6 @@ function rowsOf(workouts: FullWorkout[]): Row[] {
     .map((r, _, l) => ({ ...r, name: l.some((x) => x !== r && x.exercise.name === r.exercise.name) ? `${r.exercise.name} (${kindName(r.exercise).toLowerCase()})` : r.exercise.name, progress: progress(r.exercise.kind, r.points.map((p) => p.sets)) }))
 }
 
-const time = (min: number) => (min < 60 ? `${nl(min, 0)} min` : `${Math.floor(min / 60)} u ${String(Math.round(min % 60)).padStart(2, '0')}`)
-const mass = (kg: number) => (kg < 10_000 ? `${nl(kg, 0)} kg` : `${nl(kg / 1000)} ton`)
-const minutesOf = (w: FullWorkout) => (Date.parse(w.ended_at!) - Date.parse(w.started_at)) / 60_000
-
 function Exercises({ rows }: { rows: Row[] }) {
   const [pick, setPick] = useState(''), [metric, setMetric] = useState(''), [all, setAll] = useState(false)
   const row = rows.find((r) => r.exercise.id === pick) ?? rows[0], { exercise: e } = row
@@ -56,16 +54,11 @@ function Exercises({ rows }: { rows: Row[] }) {
 }
 
 export function Stats() {
-  const { db } = useStore(), { profiles } = useAuth(), names = useNames()
+  const { db } = useStore()
   const [who, setWho] = useState(db.userId), [period, setPeriod] = useState<Period>('3 maanden')
-  const workouts = useLiveQuery(async () => {
-    const list = (await db.workouts.where('user_id').equals(who).toArray()).filter((w) => w.ended_at && !w.deleted_at)
-    return { who, list: (await load(db, list)).filter((w) => setsOf(w).length).sort((a, b) => Date.parse(a.started_at) - Date.parse(b.started_at)) }
-  }, [db, who])
+  const workouts = useLiveQuery(async () => ({ who, list: await finished(db, who) }), [db, who])
 
-  const other = profiles.find((p) => p.id !== db.userId), people = [db.userId, ...(other ? [other.id] : [])]
-  const head = people.length > 1 && <div className="segments" role="group" aria-label="Van wie">{people.map((p) => (
-    <button key={p} type="button" aria-pressed={p === who} onClick={() => setWho(p)}>{names(p)}</button>))}</div>
+  const head = <PersonSwitch value={who} onChange={setWho} />
   if (!workouts || workouts.who !== who) return <Screen title="Stats">{head}</Screen>
   if (!workouts.list.length) return <Screen title="Stats">{head}<Empty title="Nog niets te zien">Na de eerste training verschijnt hier de vooruitgang.</Empty></Screen>
 
@@ -73,9 +66,8 @@ export function Stats() {
   const now = workouts.list.filter((w) => ago(w) < span), before = workouts.list.filter((w) => ago(w) >= span && ago(w) < span * 2)
   const rows = rowsOf(now), strength = rows.filter((r) => !isCardio(r.exercise.kind)), cardio = rows.filter((r) => isCardio(r.exercise.kind))
   const known = strength.filter((r) => r.progress.state !== 'onbekend'), better = known.filter((r) => r.progress.state === 'beter').length
-  const volume = (l: FullWorkout[]) => l.reduce((t, w) => t + workoutVolume(w), 0), timed = now.filter((w) => minutesOf(w) > 0)
+  const volume = (l: FullWorkout[]) => l.reduce((t, w) => t + workoutVolume(w), 0)
   const blocks = cardio.flatMap((r) => r.points.flatMap((p) => p.sets)), km = blocks.reduce((t, s) => t + incline(s).distance, 0) / 1000
-  const count = (n: number) => `${n} ${n === 1 ? 'training' : 'trainingen'}`
 
   return (
     <Screen title="Stats">
@@ -97,8 +89,8 @@ export function Stats() {
         <h2>Hoeveel je deed</h2>
         <dl className="totals"><div><dt>Trainingen</dt><dd>{now.length}</dd></div><div><dt>Sets</dt><dd>{now.reduce((t, w) => t + setsOf(w).length, 0)}</dd></div>
           <div><dt>Volume</dt><dd>{mass(volume(now))}</dd></div></dl>
-        {timed.length > 0 && <p className="muted">Tijd: {time(timed.reduce((t, w) => t + minutesOf(w), 0))}{timed.length < now.length && `, bekend van ${timed.length} van de ${count(now.length)}`}</p>}
         {before.length > 0 && <p className="muted">{period === '1 jaar' ? 'Het jaar ervoor' : `De ${period} ervoor`}: {count(before.length)}, {mass(volume(before))} volume</p>}
+        <Link className="secondary button" to={`/overzicht?wie=${who}`}>Kalender en overzicht</Link>
       </section>}
     </Screen>
   )

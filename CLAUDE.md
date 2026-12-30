@@ -7,7 +7,7 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 ## Stand
 - Fase 1 (basis): gebouwd, gekoppeld aan de echte Supabase (migratie 0001 gedraaid op 30-12-2026). Inloggen op de iPhones moet Joost nog bevestigen.
 - Fase 2 (loggen) en de import: gebouwd en getest. Migratie 0002 is gedraaid op 30-12-2026; die dus nooit meer wijzigen.
-- Fase 3 stap 1 (statspagina: kracht, cardio, totalen): gebouwd. Nog te doen: streak, kalender, maand- en jaaroverzicht; gewicht, hardlopen, fietsen; export, daarna fase 4 (Garmin, pas als Joost het zegt).
+- Fase 3 stap 1 (statspagina: kracht, cardio, totalen): gebouwd. Stap 2 (streak, kalender, maand- en jaaroverzicht op `/overzicht`): gebouwd. Nog te doen: stap 3 gewicht, hardlopen, fietsen; stap 4 export; daarna fase 4. Joost wil Garmin automatisch (onofficieel, via de server), maar eerst de app af.
 
 ## Techniek
 - Vite, React, TypeScript, HashRouter. Live: https://hatsa.pages.dev/
@@ -47,6 +47,8 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
   blijven oude sets bij de oude versie, bij alleen een andere naam of spiergroep verhuist de eigen geschiedenis mee. Eigen sjablonen gaan altijd mee.
 - Profielfoto (`src/lib/avatars.ts`): afgeschermde opslag, `<account>/profiel/`, nieuwste telt, geen kolom in de database. Instellen kan alleen online.
 - Afvinken tijdens een training: groen is afgevinkt, oranje is begonnen. Staat alleen op de telefoon (`meta`, `klaar-<id>`), verdwijnt bij het afronden.
+- Streak en overzichten (`src/lib/overview.ts`): welke sporten meetellen staat alleen in `COUNTED_SPORTS`. Een lopende maand of jaar wordt vergeleken met hetzelfde deel van de vorige.
+- De regel "Tijd: ... bekend van ..." in Stats is op verzoek van Joost weg; niet terugzetten.
 
 ## Ontwerp
 Uitzondering op de ene accentkleur, op verzoek van Joost: groen en oranje voor de stand van een oefening tijdens een training.

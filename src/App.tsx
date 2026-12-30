@@ -6,6 +6,7 @@ import { TabBar } from './components/ui'
 import { AuthProvider, useAuth } from './lib/auth'
 import { StoreProvider } from './lib/store'
 import { ExerciseEdit, Exercises } from './screens/Exercises'
+import { Overview } from './screens/Overview'
 import { Feed } from './screens/Feed'
 import { Import } from './screens/Import'
 import { Log } from './screens/Log'
@@ -38,6 +39,7 @@ function Shell() {
         <Route path="/sjabloon/:id" element={<TemplateEdit />} />
         <Route path="/oefeningen" element={<Exercises />} />
         <Route path="/oefening/:id" element={<ExerciseEdit />} />
+        <Route path="/overzicht" element={<Overview />} />
         <Route path="/stats" element={<Stats />} />
         <Route path="/profiel" element={<Profile />} />
         <Route path="/importeren" element={<Import />} />

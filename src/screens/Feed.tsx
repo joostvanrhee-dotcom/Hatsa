@@ -7,7 +7,8 @@ import { Empty, Screen } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { dayText, timeText, weekOf } from '../lib/dates'
 import { useNames, useStore } from '../lib/store'
-import { activeWorkout, highlights, load, setsOf, summary, type FullWorkout } from '../lib/training'
+import { activeTimes, streak, streakText } from '../lib/overview'
+import { activeWorkout, finished, highlights, load, setsOf, summary, type FullWorkout } from '../lib/training'
 
 const LINES = 4
 function Session({ w, together }: { w: FullWorkout; together: boolean }) {
@@ -39,15 +40,15 @@ export function Feed() {
     const filled = (await load(db, done.slice(0, limit + 10))).filter((w) => setsOf(w).length > 0)
     const seen = new Set<string>(), joint = new Set<string>()
     for (const w of done) if (w.joint_id) { if (seen.has(w.joint_id)) joint.add(w.joint_id); seen.add(w.joint_id) }
-    return { joint, list: filled.slice(0, limit), more: filled.length > limit, active: await activeWorkout(db) }
+    return { joint, mine: activeTimes(await finished(db, db.userId)), list: filled.slice(0, limit), more: filled.length > limit, active: await activeWorkout(db) }
   }, [db, limit])
   if (!data) return <Screen title="Hatsa!">{null}</Screen>
-  const week = weekOf(data.list.filter((w) => w.user_id === db.userId).map((w) => w.started_at))
+  const week = weekOf(data.mine), row = streak(data.mine)
   return (
-    <Screen title="Hatsa!">
+    <Screen title="Hatsa!" right={row > 0 && <Link className="streak" to="/overzicht">{streakText(row)}</Link>}>
       <section className="card">
-        <ol className="week" aria-label="Deze week">{week.map((d) => (
-          <li key={d.name} className={`${d.done ? 'done' : ''} ${d.now ? 'now' : ''}`} aria-label={`${d.name}${d.done ? ', getraind' : ''}`}><i />{d.name}</li>))}</ol>
+        <Link className="plainlink" to="/overzicht" aria-label="Kalender en overzicht"><ol className="week" aria-label="Deze week">{week.map((d) => (
+          <li key={d.name} className={`${d.done ? 'done' : ''} ${d.now ? 'now' : ''}`} aria-label={`${d.name}${d.done ? ', getraind' : ''}`}><i />{d.name}</li>))}</ol></Link>
         <button className="primary" onClick={() => go(data.active ? `/training/${data.active.id}` : '/trainen')}>
           {data.active ? `${data.active.title || 'Training'} hervatten` : 'Training starten'}</button>
       </section>

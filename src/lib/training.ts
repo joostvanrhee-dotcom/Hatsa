@@ -223,3 +223,9 @@ export async function discard(db: HatsaDb, workouts: FullWorkout[]) {
   await finish(db, workouts.filter((w) => w.user_id !== db.userId))
   for (const w of workouts) if (w.user_id === db.userId) await remove(db, 'workouts', w.id)
 }
+
+/** Alle afgeronde trainingen van iemand waar iets in staat, oudste eerst. */
+export async function finished(db: HatsaDb, userId: string) {
+  const list = (await db.workouts.where('user_id').equals(userId).toArray()).filter((w) => w.ended_at && !w.deleted_at)
+  return (await load(db, list)).filter((w) => setsOf(w).length).sort((a, b) => Date.parse(a.started_at) - Date.parse(b.started_at))
+}

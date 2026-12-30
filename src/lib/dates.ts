@@ -5,7 +5,7 @@ const iso = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', mo
 export const dayKey = (d: Date | string | number) => iso.format(new Date(d))
 const noon = (key: string) => new Date(`${key}T12:00:00Z`)
 export const daysBetween = (a: string, b: string) => Math.round((+noon(b) - +noon(a)) / 864e5)
-const shift = (key: string, days: number) => new Date(+noon(key) + days * 864e5).toISOString().slice(0, 10)
+export const shift = (key: string, days: number) => new Date(+noon(key) + days * 864e5).toISOString().slice(0, 10)
 export const mondayOf = (key: string) => shift(key, -((noon(key).getUTCDay() + 6) % 7))
 
 export const timeText = (t: string) => new Date(t).toLocaleTimeString('nl-NL', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })

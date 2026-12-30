@@ -42,6 +42,8 @@ test('samen op één telefoon, en de ander ziet het in het eigen account', async
     await btn(app, `Set ${i} opslaan`).click(); await app.waitForTimeout(550)
   }
   await shot(app, 'samen'); await btn(app, 'Afronden').click(); await yes(app, 'Afronden'); await expect(app.getByRole('heading', { name: 'Bo', exact: true })).toBeVisible()
+  // de ander ziet de training pas als het afronden ook verstuurd is
+  await expect.poll(() => world.n('workouts', 'ended_at is not null')).toBe(2)
   const rows = `workout_sets s join workout_exercises e on e.id = s.workout_exercise_id join workouts w on w.id = e.workout_id`
   await expect.poll(async () => [await world.n(rows, `w.user_id = '${A}' and weight_kg = 80`), await world.n(rows, `w.user_id = '${B}' and weight_kg = 45 and entered_by = '${A}'`)]).toEqual([2, 2])
   const c = await browser.newContext({ viewport: { width: 390, height: 844 } }); await world.attach(c); const bo = await c.newPage(); await login(bo, 'bo@example.com')
@@ -136,7 +138,7 @@ test('stats: vooruitgang, periode, soorten oefeningen, de ander en lege schermen
   await btn(app, /^Walking Lunge/).click(); await expect(btn(app, 'Volume')).toHaveCount(0)
   await btn(app, /^Squat/).click(); await expect(app.getByRole('region', { name: 'Kracht' }).locator('circle')).toHaveCount(3); await expect(app.getByText('vandaag').first()).toBeVisible(); await btn(app, /^Walking Lunge/).click()
   const cardio = app.getByRole('region', { name: 'Cardio' }); await expect(cardio.getByText('50 min en 4,2 km')).toBeVisible(); await expect(cardio.getByText('10 min langer')).toBeVisible()
-  await expect(app.getByText('Tijd: 50 min, bekend van 1 van de 3 trainingen')).toBeVisible(); await expect(app.getByText('De 3 maanden ervoor')).toBeVisible()
+  await expect(app.getByText('De 3 maanden ervoor')).toBeVisible(); await expect(app.getByText(/^Tijd:/)).toHaveCount(0)
   await btn(app, 'Alles').click(); await expect(btn(app, /^Squat/)).toContainText('20 kg zwaarder'); await btn(app, '4 weken').click(); await expect(app.getByText('Vanaf de tweede keer zie je hier je vooruitgang')).toBeVisible()
   await app.setViewportSize({ width: 320, height: 568 }); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   await btn(app, 'Bo').click(); await expect(app.getByText('Nog niets te zien')).toBeVisible()
@@ -187,4 +189,24 @@ test('samen afvinken: ieder voor zich, daarna door naar de volgende', async ({ a
   await val(app, 'kg').fill('45'); await val(app, 'reps').fill('8'); await app.waitForTimeout(550); await btn(app, 'Set 1 opslaan').click(); await expect(who).toHaveText('Anna')
   await btn(app, 'Oefening afvinken').click(); await expect(who).toHaveText('Bo'); await btn(app, 'Oefening afvinken').click()
   await expect(who).toHaveText('Anna'); await expect(app.locator('.card h2').first()).not.toHaveText(first); await expect(btn(app, new RegExp(`^${first} Klaar`))).toBeVisible()
+})
+
+test('streak, kalender en maand- en jaaroverzicht', async ({ app }) => {
+  await app.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'))
+  const t = (date: string, title: string) => ({ date, title, exercises: [{ slug: 'squat', sets: Array(3).fill({ weight_kg: 50, reps: 10 }) }] })
+  const file = (source: string, list: object[]) => ({ name: 'i.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'hatsa-import', version: 1, source, people: { Anna: list } })) })
+  const first = [t('2025-12-04', 'Oud'), t('2026-11-05', 'Pull'), t('2026-11-30', 'Push'), t('2026-12-09', 'Legday'), t('2026-12-16', 'Legday'), t('2026-12-22', 'Core')]
+  await login(app); await tab(app, 'Stats'); await app.goto('/#/overzicht'); await expect(app.getByText('Nog niets te zien')).toBeVisible()
+  for (const f of [file('een', first), file('twee', [t('2026-12-22', 'Push')])]) {
+    await tab(app, 'Profiel'); await app.getByRole('link', { name: 'Oude trainingen importeren' }).click(); await app.getByLabel('Bestand kiezen').setInputFiles(f)
+    await btn(app, 'Anna').click(); await btn(app, /training(en)? toevoegen/).click(); await expect(app.getByText(/training(en)? toegevoegd/)).toBeVisible()
+  }
+  await tab(app, 'Feed'); await shot(app, 'feedstreak'); await app.getByRole('link', { name: '4 weken op rij' }).click()
+  await expect(app.getByText('4 trainingen', { exact: true })).toBeVisible(); await expect(app.getByText('2 meer dan in november tot en met de 30e')).toBeVisible(); await expect(app.getByText('6.000 kg')).toBeVisible(); await shot(app, 'maand')
+  await btn(app, '22 december, 2 trainingen').click(); await expect(app.getByRole('region', { name: 'Trainingen op deze dag' }).getByRole('link')).toHaveCount(2)
+  await btn(app, 'Vorige maand').click(); await btn(app, '5 november, 1 training').click(); await expect(app.getByRole('heading', { name: 'Pull' })).toBeVisible(); await app.goBack(); await expect(app.getByRole('heading', { name: 'November 2026' })).toBeVisible()
+  await btn(app, 'Jaar').click(); await expect(app.getByText('5 meer dan in 2025 tot en met 30 december')).toBeVisible(); await expect(btn(app, 'Volgend jaar')).toBeDisabled(); await shot(app, 'jaar')
+  await app.setViewportSize({ width: 320, height: 568 }); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320); await shot(app, 'jaarsmal', true)
+  await btn(app, 'November, 2 trainingen').click(); await expect(app.getByRole('heading', { name: 'November 2026' })).toBeVisible(); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await btn(app, 'Bo').click(); await expect(app.getByText('Nog niets te zien')).toBeVisible()
 })

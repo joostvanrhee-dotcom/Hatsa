@@ -140,6 +140,26 @@ small { font-size: 14px; color: var(--muted); font-weight: 400; }
 .calendar li { width: 36px; height: 36px; border-radius: 50%; display: grid; place-content: center; font-size: 15px; }
 .calendar .head { height: 24px; font-size: 14px; color: var(--muted); }
 .calendar .on { background: var(--accent); color: var(--surface); font-weight: 600; }
+.calendar button { width: 44px; height: 40px; margin: 0 -4px; padding: 0; background: none; color: inherit; font: inherit; }
+.calendar .today { outline: 2px solid var(--accent); outline-offset: 2px; }
+.calendar .picked { background: var(--text); }
+.pager { display: flex; align-items: center; justify-content: space-between; margin: -6px -8px; }
+.pager .icon { font-size: 28px; }
+.pager .icon:disabled { opacity: 0.25; }
+.bars { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+.bars button { width: 100%; height: 160px; padding: 0; background: none; color: var(--text); font-size: 14px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+.bars button:disabled { opacity: 1; }
+.bars i { width: 100%; max-width: 20px; min-height: 2px; background: var(--accent); border-radius: 4px 4px 0 0; }
+.bars i[style*=' 0px'] { background: var(--tint); }
+.compare { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.compare th { font-weight: 400; font-size: 14px; color: var(--muted); text-align: left; }
+.compare thead th, .compare td { text-align: right; }
+.compare tbody > tr > * { border-top: 1px solid var(--tint); padding: 10px 0; }
+.compare thead th { padding-bottom: 8px; }
+.compare td { font-weight: 600; }
+.compare td + td { font-weight: 400; color: var(--muted); }
+.plainlink { color: inherit; text-decoration: none; display: block; border-radius: 10px; }
+a.streak { text-decoration: none; min-height: 44px; display: flex; align-items: center; }
 
 section.card { scroll-margin-top: calc(12px + env(safe-area-inset-top)); }
 .list .better { color: var(--accent); font-weight: 600; }
