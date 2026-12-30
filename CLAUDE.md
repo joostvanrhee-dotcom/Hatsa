@@ -6,7 +6,7 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 
 ## Stand
 - Fase 1 (basis): gebouwd, gekoppeld aan de echte Supabase (migratie 0001 gedraaid op 30-12-2026). Inloggen op de iPhones moet Joost nog bevestigen.
-- Fase 2 (loggen) en de import: gebouwd en getest op branch `fase-2-loggen`, nog niet live. Volgorde: eerst migratie 0002 draaien, dan pas mergen (de app vraagt de nieuwe kolommen op).
+- Fase 2 (loggen) en de import: gebouwd en getest. Migratie 0002 is gedraaid op 30-12-2026; die dus nooit meer wijzigen.
 - Voorbeeld van de stats staat nog in `src/voorbeeld` (`npm run dev`, dan `/Hatsa/voorbeeld.html`); weg zodra fase 3 er is.
 - Fase 3 (inzicht, export), daarna fase 4 (Garmin, pas als Joost het zegt).
 
@@ -33,7 +33,7 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 
 - Lokale database per account (`hatsa-<uid>`, Dexie). `src/lib/sync.ts` verstuurt en haalt op; uitloggen kan pas als alles verstuurd is.
 - Import (`src/lib/importer.ts`): vaste id's per bestand en datum, dus nooit dubbel. Twijfelregels (`check`) gaan alleen mee na aanvinken.
-  Iedereen importeert in het eigen account. Begin en eind zijn gelijk: dan toont de app geen duur. Terugdraaien via `import_batch`.
+  Iedereen importeert in het eigen account. Zonder bekende duur (`minutes`) zijn begin en eind gelijk: dan toont de app geen duur. Terugdraaien via `import_batch`.
 - `assisted_reps`: gewicht is hulp, dus lager is sterker. Telt niet mee in volume; let hierop bij de grafieken van fase 3.
 - Oude squats, RDL's en rows staan als totaal inclusief stang van 20 kg. Hip thrust is een machine, zonder stang.
 - Sets uit de import kunnen `reps` null hebben: onbekend, niet nul.

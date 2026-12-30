@@ -157,10 +157,11 @@ it('import: geen dubbelen, onduidelijk alleen na akkoord, terug te draaien en op
   const p = phone(A), b = phone(B); await p.sync.run()
   const file = parse(JSON.stringify({ format: 'hatsa-import', version: 1, source: 'test', people: { Anna: [
     { date: '2026-01-09', title: 'Legday', exercises: [{ slug: 'squat', sets: [{ weight_kg: 40, reps: 10 }, { weight_kg: 45, reps: 8 }] }, { slug: 'walking-lunge', sets: [{ weight_kg: 10 }] }, { slug: 'plank', sets: [{ duration_s: 30 }], check: 'onzeker' }] },
-    { date: '2026-01-14', title: 'Upper body', exercises: [{ slug: 'assisted-pull-up', sets: [{ weight_kg: 27, reps: 8 }] }] }] } }))
+    { date: '2026-01-14', title: 'Upper body', minutes: 45, exercises: [{ slug: 'assisted-pull-up', sets: [{ weight_kg: 27, reps: 8 }] }] }] } }))
   const go = async (checked: string[] = []) => { const s = await plan(p.db, file, 'Anna'); const n = await run(p.db, 'test', s, new Set(checked)); await p.sync.run(); return n }
   const live = () => count('workout_sets s join workout_exercises e on e.id = s.workout_exercise_id join workouts w on w.id = e.workout_id', 's.deleted_at is null and e.deleted_at is null and w.deleted_at is null')
   expect(await go()).toBe(2); expect(await live()).toBe(4); expect(p.sync.refused).toBe(0)
+  expect(await count('workouts', "ended_at - started_at = interval '45 minutes'")).toBe(1)
   expect(await go()).toBe(0); expect([await count('workouts'), await live()]).toEqual([2, 4])
   await undo(p.db); await p.sync.run(); expect(await live()).toBe(0)
   const plank = (await plan(p.db, file, 'Anna'))[0].lines[2].key

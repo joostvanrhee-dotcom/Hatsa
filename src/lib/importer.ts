@@ -4,11 +4,11 @@ import type { Exercise, SetValues, Workout } from './types'
 
 /** Bestandsvorm voor oude trainingen. `check` = onduidelijk; wordt alleen meegenomen als je hem aanvinkt. */
 export type ImportExercise = { slug: string; sets: Partial<SetValues>[]; check?: string }
-export type ImportSession = { date: string; title: string; notes?: string; exercises: ImportExercise[] }
+export type ImportSession = { date: string; title: string; notes?: string; minutes?: number; exercises: ImportExercise[] }
 export type ImportFile = { format: 'hatsa-import'; version: 1; source: string; people: Record<string, ImportSession[]> }
 
 export type PlannedLine = { key: string; exercise: Exercise; sets: SetValues[]; text: string; check?: string }
-export type PlannedSession = { id: string; date: string; title: string; notes: string; state: 'nieuw' | 'bestaat'; lines: PlannedLine[] }
+export type PlannedSession = { id: string; date: string; title: string; notes: string; minutes: number; state: 'nieuw' | 'bestaat'; lines: PlannedLine[] }
 
 /** Vast id uit een tekst: hetzelfde bestand geeft altijd dezelfde id's, dus nooit dubbelen. */
 async function fixedId(text: string) {
@@ -27,6 +27,7 @@ export function parse(text: string): ImportFile {
   if (f?.format !== 'hatsa-import' || f.version !== 1 || !f.source || !f.people) return bad('Dit is geen importbestand van Hatsa!.')
   for (const sessions of Object.values(f.people)) for (const s of sessions) {
     if (!/^\d{4}-\d\d-\d\d$/.test(s.date) || Number.isNaN(Date.parse(s.date)) || !s.exercises?.length) bad(`Training zonder geldige datum of oefening: ${s.date}`)
+    if (s.minutes !== undefined && !(s.minutes > 0 && s.minutes <= 1440)) bad(`Onmogelijke duur op ${s.date}`)
     for (const e of s.exercises) for (const v of e.sets) for (const [k, n] of Object.entries(v))
       if (!(k in LIMITS) || (n !== null && (typeof n !== 'number' || n < 0 || n > LIMITS[k as keyof SetValues]))) bad(`Onmogelijke waarde op ${s.date}: ${k} ${n}`)
   }
@@ -43,7 +44,7 @@ export async function plan(db: HatsaDb, file: ImportFile, person: string): Promi
       const sets = e.sets.map((v) => ({ ...NO_VALUES, ...v }))
       return { key: `${id}|${i}`, exercise, sets, check: e.check, text: sets.map((x) => setText(exercise.kind, x)).join(', ') }
     })
-    return { id, date: s.date, title: s.title, notes: s.notes ?? '', state: old && !old.deleted_at ? 'bestaat' as const : 'nieuw' as const, lines }
+    return { id, date: s.date, title: s.title, notes: s.notes ?? '', minutes: s.minutes ?? 0, state: old && !old.deleted_at ? 'bestaat' as const : 'nieuw' as const, lines }
   }))
 }
 
@@ -66,7 +67,7 @@ export async function run(db: HatsaDb, batch: string, sessions: PlannedSession[]
       if (!lines.length) continue
       made++
       const at = new Date(`${s.date}T11:00:00Z`).toISOString()
-      const w: Partial<Workout> = { user_id: db.userId, joint_id: null, created_by: db.userId, template_id: null, title: s.title, notes: s.notes, started_at: at, ended_at: at, import_batch: batch }
+      const w: Partial<Workout> = { user_id: db.userId, joint_id: null, created_by: db.userId, template_id: null, title: s.title, notes: s.notes, started_at: at, ended_at: new Date(Date.parse(at) + s.minutes * 60_000).toISOString(), import_batch: batch }
       await put('workouts', s.id, w)
       const keep = new Set(lines.map((x) => x.id))
       for (const old of await db.workout_exercises.where('workout_id').equals(s.id).toArray()) if (!keep.has(old.id) && !old.deleted_at) await db.change('workout_exercises', old.id, { deleted_at: new Date().toISOString() })
