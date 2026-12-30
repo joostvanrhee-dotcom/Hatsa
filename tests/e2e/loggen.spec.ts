@@ -256,3 +256,11 @@ test('zonder migratie 0004 blijven activiteiten gewoon binnenkomen', async ({ ap
   await world.db.exec(`drop function public.garmin_route_file(uuid); drop function public.garmin_route_save(uuid, text); drop trigger forget_route on external_activities; alter table external_activities drop column route; insert into external_activities (user_id, source, external_id, sport, started_at, duration_s, distance_m) values ('${A}', 'garmin', '9', 'running', now(), 1659, 5000)`)
   await login(app); await expect(app.getByText('5:32 /km')).toBeVisible(); await expect(app.locator('.map')).toHaveCount(0)
 })
+
+test('het menu laat altijd één geopende tab zien, ook op onderliggende schermen', async ({ app }) => {
+  await login(app); const open = app.locator('.tabbar a.active')
+  for (const name of ['Trainen', 'Stats', 'Profiel', 'Feed']) { await tab(app, name); await expect(open).toHaveText(name); await expect(open).toHaveAttribute('aria-current', 'page') }
+  await shot(app, 'menu')
+  for (const [path, name] of [['overzicht', 'Stats'], ['garmin', 'Profiel'], ['oefeningen', 'Trainen']]) { await app.goto(`/#/${path}`); await expect(open).toHaveText(name) }
+  await app.setViewportSize({ width: 320, height: 568 }); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320); await expect(app.locator('.tabbar')).toBeInViewport({ ratio: 1 }); await shot(app, 'menusmal')
+})

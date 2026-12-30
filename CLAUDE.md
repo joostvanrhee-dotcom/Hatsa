@@ -57,7 +57,7 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 - `external_activities` heet in de app Outing. Hardlopen en fietsen tellen voor de streak, wandelen niet. Krachttraining uit Garmin blijft verborgen (`IN_GYM`), want die staat al in Hatsa!.
 - Route en kaartje (`0004_routes.sql`, `src/lib/route.ts`, `routes.ts`, `RouteMap.tsx`): keuze van Joost op 30-12-2026, zichtbaar voor hen allebei. De database haalt het originele bestand op, de telefoon van de
   eigenaar leest de route eruit en bewaart een vereenvoudigde lijn. `route`: null = nog niet opgehaald, leeg = geen gps. Kaart van OpenStreetMap: bronvermelding en `referrerPolicy` op de tegels zijn verplicht, niets vooraf ophalen.
-  De kaartdienst ziet welk gebied wordt bekeken, nooit de route. Migratie 0004 moet Joost nog draaien; zonder die migratie werkt de rest gewoon.
+  De kaartdienst ziet welk gebied wordt bekeken, nooit de route. Migratie 0004 is gedraaid op 30-12-2026; die dus nooit meer wijzigen. Joost ziet de kaartjes met zijn echte routes.
 
 ## Ontwerp
 Uitzondering op de ene accentkleur, op verzoek van Joost: groen en oranje voor de stand van een oefening tijdens een training.

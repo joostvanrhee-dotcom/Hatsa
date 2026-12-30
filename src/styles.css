@@ -64,10 +64,12 @@ button:disabled { opacity: 0.5; cursor: default; }
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .tabbar a {
-  height: var(--tabbar); display: grid; place-content: center; justify-items: center; gap: 2px;
+  height: var(--tabbar); display: grid; place-content: center; justify-items: center; gap: 1px;
   font-size: 12px; font-weight: 550; color: var(--muted); text-decoration: none;
 }
-.tabbar a.active { color: var(--accent); }
+.tabbar a.active { color: var(--accent); font-weight: 700; }
+.tabbar span { display: grid; place-content: center; width: 56px; height: 30px; border-radius: 15px; }
+.tabbar a.active span { background: var(--accent); color: var(--surface); }
 
 .login {
   min-height: 100dvh; max-width: 440px; margin: 0 auto; display: grid; align-content: center; gap: var(--gap);

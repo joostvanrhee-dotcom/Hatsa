@@ -53,23 +53,27 @@ export function fitPoints(fit: Uint8Array): Point[] {
   return out
 }
 
-/** Laat punten weg die de vorm nauwelijks veranderen (Douglas-Peucker, afwijking in meters). */
+/** Laat punten weg die de vorm nauwelijks veranderen. Voegt steeds het punt toe dat het meest afwijkt, tot 5 meter nauwkeurig of het maximum. */
 export function simplify(points: Point[], max = 600): Point[] {
   if (points.length < 3) return points
   const east = 111_320 * Math.cos((points[0][0] * Math.PI) / 180), xy = points.map(([a, b]) => [b * east, a * 110_540])
-  for (let limit = 5; ; limit *= 1.6) {
-    const keep = new Set([0, points.length - 1]), todo = [[0, points.length - 1]]
-    while (todo.length) {
-      const [from, to] = todo.pop()!, [x, y] = xy[from], dx = xy[to][0] - x, dy = xy[to][1] - y, len = dx * dx + dy * dy
-      let far = limit, at = -1
-      for (let i = from + 1; i < to; i++) {
-        const px = xy[i][0] - x, py = xy[i][1] - y, t = len ? Math.max(0, Math.min(1, (px * dx + py * dy) / len)) : 0, d = Math.hypot(px - t * dx, py - t * dy)
-        if (d > far) { far = d; at = i }
-      }
-      if (at > 0) { keep.add(at); todo.push([from, at], [at, to]) }
+  const part = (from: number, to: number) => {
+    const [x, y] = xy[from], dx = xy[to][0] - x, dy = xy[to][1] - y, len = dx * dx + dy * dy
+    let far = 5, at = -1
+    for (let i = from + 1; i < to; i++) {
+      const px = xy[i][0] - x, py = xy[i][1] - y, t = len ? Math.max(0, Math.min(1, (px * dx + py * dy) / len)) : 0, d = Math.hypot(px - t * dx, py - t * dy)
+      if (d > far) { far = d; at = i }
     }
-    if (keep.size <= max) return points.filter((_, i) => keep.has(i))
+    return { from, to, far, at }
   }
+  const keep = new Set([0, points.length - 1]), open = [part(0, points.length - 1)].filter((o) => o.at > 0)
+  while (open.length && keep.size < max) {
+    let top = 0
+    for (let i = 1; i < open.length; i++) if (open[i].far > open[top].far) top = i
+    const { from, to, at } = open.splice(top, 1)[0]
+    keep.add(at); open.push(...[part(from, at), part(at, to)].filter((o) => o.at > 0))
+  }
+  return points.filter((_, i) => keep.has(i))
 }
 
 /** Compacte tekst voor een lijn (de bekende 'encoded polyline', vijf decimalen). */

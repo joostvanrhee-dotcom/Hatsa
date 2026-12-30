@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 
 const icons = {
   feed: <path d="M4 6h16M4 12h16M4 18h10" />,
@@ -15,12 +15,18 @@ function Icon({ name }: { name: keyof typeof icons }) {
   )
 }
 
+// Schermen die bij een tab horen, zodat je ook daar ziet waar je bent
+const BELONGS: Record<string, string[]> = {
+  '/': ['sessie', 'activiteit'], '/trainen': ['training', 'klaar', 'sjabloon', 'oefeningen', 'oefening'], '/stats': ['overzicht'], '/profiel': ['garmin', 'importeren'],
+}
+
 export function TabBar() {
+  const here = useLocation().pathname.split('/')[1]
   const tabs = [['/', 'feed', 'Feed'], ['/trainen', 'train', 'Trainen'], ['/stats', 'stats', 'Stats'], ['/profiel', 'profile', 'Profiel']] as const
   return (
     <nav className="tabbar" aria-label="Hoofdmenu">
       {tabs.map(([to, icon, label]) => (
-        <NavLink key={to} to={to} end><Icon name={icon} />{label}</NavLink>
+        <NavLink key={to} to={to} end className={({ isActive }) => (isActive || BELONGS[to].includes(here) ? 'active' : '')}><span><Icon name={icon} /></span>{label}</NavLink>
       ))}
     </nav>
   )

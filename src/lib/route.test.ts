@@ -14,7 +14,7 @@ it('de lijn blijft binnen een paar meter gelijk en blijft kort', async () => {
   // bekend voorbeeld uit de beschrijving van dit formaat
   const known: Point[] = [[38.5, -120.2], [40.7, -120.95], [43.252, -126.453]]; expect(encode(known)).toBe('_p~iF~ps|U_ulLnnqC_mqNvxq`@'); expect(decode(encode(known))).toEqual(known)
   const text = await routeOf(zipFile('1.fit', fitFile(ROUND)).toString('base64')); expect(text).toMatch(/^[?-~]+$/); expect(decode(text).length).toBeLessThan(90); expect(decode(text)[0][0]).toBeCloseTo(ROUND[0][0], 5)
-  const long: Point[] = Array.from({ length: 40_000 }, (_, i) => [52 + i / 1e5 + Math.sin(i / 9) / 900, 5 + Math.cos(i / 7) / 900]); const from = performance.now(); expect(simplify(long).length).toBeLessThanOrEqual(600); expect(performance.now() - from).toBeLessThan(3000); expect(encode(simplify(long)).length).toBeLessThan(20_000)
+  const long: Point[] = Array.from({ length: 40_000 }, (_, i) => [52 + i / 1e5 + Math.sin(i / 9) / 900, 5 + Math.cos(i / 7) / 900]); const from = performance.now(); expect(simplify(long).length).toBe(600); expect(performance.now() - from).toBeLessThan(3000); expect(encode(simplify(long)).length).toBeLessThan(20_000)
 })
 it('de hele route past op de kaart, ook als hij heel kort of heel lang is', () => {
   for (const p of [ROUND, [[52.1, 5.1], [52.1, 5.1]], [[50, 3], [53.5, 7.2]]] as Point[][]) {
