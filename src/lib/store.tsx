@@ -2,6 +2,7 @@ import { liveQuery } from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useAuth } from './auth'
+import { refreshAvatar } from './avatars'
 import { HatsaDb } from './db'
 import { supabase } from './supabase'
 import { Sync } from './sync'
@@ -31,6 +32,9 @@ export function StoreProvider({ userId, children }: { userId: string; children: 
       window.removeEventListener('online', wake); document.removeEventListener('visibilitychange', wake)
     }
   }, [db, sync])
+
+  const { profiles } = useAuth()
+  useEffect(() => { for (const p of profiles) void refreshAvatar(db, p.id).catch(() => {}) }, [db, profiles])
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>
 }

@@ -12,6 +12,16 @@ export async function shrink(file: Blob, max = 1600) {
   return { blob, width: canvas.width, height: canvas.height }
 }
 
+/** Vierkante uitsnede uit het midden, voor een profielfoto. */
+export async function square(file: Blob, size = 400) {
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }), side = Math.min(bitmap.width, bitmap.height)
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  canvas.getContext('2d')!.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size)
+  bitmap.close()
+  return new Promise<Blob>((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error('Foto niet leesbaar'))), 'image/jpeg', 0.85))
+}
+
 export async function addPhoto(db: HatsaDb, workoutId: string, file: Blob) {
   const { blob, width, height } = await shrink(file)
   const id = crypto.randomUUID(), storage_path = `${db.userId}/${workoutId}/${id}.jpg`

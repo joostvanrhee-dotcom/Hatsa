@@ -5,6 +5,7 @@ import { Segments } from '../components/Segments'
 import { Empty, Screen } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { dayKey, daysBetween } from '../lib/dates'
+import { kindName } from '../lib/exercises'
 import { metricsFor, nl, progress, type Progress } from '../lib/progress'
 import { useNames, useStore } from '../lib/store'
 import { incline, isCardio, load, setsOf, workoutVolume, type FullWorkout } from '../lib/training'
@@ -12,11 +13,11 @@ import type { Exercise, SetValues } from '../lib/types'
 
 const PERIODS = { '4 weken': 28, '3 maanden': 91, '1 jaar': 365, Alles: Infinity }
 type Period = keyof typeof PERIODS
-type Row = { exercise: Exercise; points: { date: Date; sets: SetValues[] }[]; progress: Progress }
+type Row = { exercise: Exercise; name: string; points: { date: Date; sets: SetValues[] }[]; progress: Progress }
 
 /** Per oefening alle keren in deze periode, oudste eerst. Dezelfde oefening twee keer in één training telt samen. */
 function rowsOf(workouts: FullWorkout[]): Row[] {
-  const rows = new Map<string, Omit<Row, 'progress'>>()
+  const rows = new Map<string, Omit<Row, 'progress' | 'name'>>()
   for (const w of workouts) {
     const today = new Map<string, SetValues[]>()
     for (const i of w.items) if (i.sets.length) {
@@ -25,9 +26,10 @@ function rowsOf(workouts: FullWorkout[]): Row[] {
     }
     for (const [id, sets] of today) rows.get(id)!.points.push({ date: new Date(w.started_at), sets })
   }
-  const last = (r: Omit<Row, 'progress'>) => +r.points[r.points.length - 1].date
+  const last = (r: Omit<Row, 'progress' | 'name'>) => +r.points[r.points.length - 1].date
   return [...rows.values()].sort((a, b) => b.points.length - a.points.length || last(b) - last(a))
-    .map((r) => ({ ...r, progress: progress(r.exercise.kind, r.points.map((p) => p.sets)) }))
+    // Twee vormen van dezelfde oefening, bijvoorbeeld eerst kg en later seconden
+    .map((r, _, l) => ({ ...r, name: l.some((x) => x !== r && x.exercise.name === r.exercise.name) ? `${r.exercise.name} (${kindName(r.exercise).toLowerCase()})` : r.exercise.name, progress: progress(r.exercise.kind, r.points.map((p) => p.sets)) }))
 }
 
 const time = (min: number) => (min < 60 ? `${nl(min, 0)} min` : `${Math.floor(min / 60)} u ${String(Math.round(min % 60)).padStart(2, '0')}`)
@@ -41,13 +43,13 @@ function Exercises({ rows }: { rows: Row[] }) {
   const others = rows.filter((r) => r !== row)
   return (
     <>
-      <div><h2>{e.name}</h2><p className="muted">{row.progress.text}{e.per_dumbbell && '. Gewicht per dumbbell'}</p></div>
+      <div><h2>{row.name}</h2><p className="muted">{row.progress.text}{e.per_dumbbell && '. Gewicht per dumbbell'}</p></div>
       {metrics.length > 1 && <Segments label={`Grafiek van ${e.name}`} options={metrics.map((m) => m.name)} value={shown.name} onChange={setMetric} />}
       <LineChart key={`${e.id}${shown.name}`} name={`${e.name}, ${shown.name.toLowerCase()}`} unit={shown.unit} hint={shown.hint}
         data={row.points.flatMap((p) => { const value = shown.value(p.sets); return value === null ? [] : [{ date: p.date, value, label: shown.label(p.sets) }] })} />
       {others.length > 0 && <div className="list">{others.slice(0, all ? undefined : 4).map((r) => (
         <button key={r.exercise.id} className="row" onClick={(ev) => { setPick(r.exercise.id); ev.currentTarget.closest('section')?.scrollIntoView({ block: 'start' }) }}>
-          <span className="grow">{r.exercise.name}</span><small className={r.progress.state === 'beter' ? 'better' : ''}>{r.points.length === 1 ? 'Eén keer' : r.progress.text}</small></button>))}</div>}
+          <span className="grow">{r.name}</span><small className={r.progress.state === 'beter' ? 'better' : ''}>{r.points.length === 1 ? 'Eén keer' : r.progress.text}</small></button>))}</div>}
       {others.length > 4 && <button className="secondary" onClick={() => setAll(!all)}>{all ? 'Minder tonen' : 'Alle oefeningen'}</button>}
     </>
   )

@@ -67,6 +67,11 @@ export class FakeSupabase {
 
   private async storage(req: Req, parts: string[], who: string): Promise<Res> {
     const path = parts.filter((x) => x !== 'authenticated').slice(1).join('/')
+    if (parts[0] === 'list') {
+      const { prefix } = JSON.parse(req.body as string)
+      const r = await this.as(who, `select name from storage.objects where name like $1 || '/%'`, [prefix])
+      return { status: 200, body: r.rows.map((x) => ({ name: String(x.name).slice(prefix.length + 1) })).reverse() }
+    }
     if (req.method === 'DELETE') {
       for (const name of JSON.parse(req.body as string).prefixes) {
         const r = await this.as(who, `delete from storage.objects where name = $1`, [name])

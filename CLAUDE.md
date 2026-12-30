@@ -43,7 +43,13 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 
 - Vooruitgang (`src/lib/progress.ts`) vergelijkt de eerste en laatste keer in de gekozen periode: gewicht, dan reps, dan volume. Eén keer telt niet mee.
 
+- Oefening aanpassen (`src/lib/exercises.ts`): gelogde sets veranderen nooit. Een standaardoefening krijgt een eigen versie; bij een andere manier van loggen
+  blijven oude sets bij de oude versie, bij alleen een andere naam of spiergroep verhuist de eigen geschiedenis mee. Eigen sjablonen gaan altijd mee.
+- Profielfoto (`src/lib/avatars.ts`): afgeschermde opslag, `<account>/profiel/`, nieuwste telt, geen kolom in de database. Instellen kan alleen online.
+- Afvinken tijdens een training: groen is afgevinkt, oranje is begonnen. Staat alleen op de telefoon (`meta`, `klaar-<id>`), verdwijnt bij het afronden.
+
 ## Ontwerp
+Uitzondering op de ene accentkleur, op verzoek van Joost: groen en oranje voor de stand van een oefening tijdens een training.
 Rustig, zakelijk, licht. Kleuren en maten alleen in `src/styles.css`. Geen schaduwen, verlopen, emoji, badges of
 hoofdletterlabels. Per scherm één hoofdzaak. Invoervelden minstens 16 px. Niet bouwen: doelen, rusttimer,
 voorgestelde gewichten, PR-meldingen, competitie, pushmeldingen, likes, reacties en 1RM (ook niet geschat).

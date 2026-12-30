@@ -6,6 +6,7 @@ import { HatsaDb } from '../../src/lib/db'
 import { Sync } from '../../src/lib/sync'
 import { NO_VALUES, activeWorkout, addExercise, discard, finish, load, previousSets, remove, saveSet, startWorkout, twin } from '../../src/lib/training'
 import type { FullWorkout } from '../../src/lib/training'
+import { choices, editExercise } from '../../src/lib/exercises'
 import { imported, parse, plan, run, undo } from '../../src/lib/importer'
 import { FakeSupabase, sessionFor } from '../fakeSupabase'
 import { A, B, freshDb } from './harness'
@@ -168,6 +169,32 @@ it('import: geen dubbelen, onduidelijk alleen na akkoord, terug te draaien en op
   expect(await go([plank])).toBe(2); expect([await count('workouts'), await live(), (await imported(p.db)).length]).toEqual([2, 5, 2])
   await b.sync.run(); expect(await b.db.workouts.count()).toBe(2)
   expect(() => parse('{"format":"iets"}')).toThrow(/geen importbestand/)
+})
+
+it('oefening aanpassen: oude sets blijven, sjabloon gaat mee, terug kan ook, de ander merkt niets', async () => {
+  const p = phone(A), b = phone(B); await p.sync.run(); await b.sync.run()
+  const calf = (await p.db.exercises.toArray()).find((e) => e.slug === 'standing-calf-raise')!, legs = (await p.db.template_exercises.toArray()).filter((t) => t.exercise_id === calf.id)
+  const template = (await p.db.templates.toArray()).find((t) => t.user_id === A && legs.some((l) => l.template_id === t.id))!
+  const log = async (exerciseId: string, v: object) => {
+    const id = await startWorkout(p.db, { title: 'x', exerciseIds: [exerciseId] }), get = async () => (await load(p.db, [(await p.db.workouts.get(id))!]))[0]
+    await saveSet(p.db, (await get()).items[0], { ...NO_VALUES, ...v }); await finish(p.db, [await get()]); return get
+  }
+  const old = await log(calf.id, { weight_kg: 40, reps: 12 }), base = { name: calf.name, muscle_group: calf.muscle_group, per_dumbbell: false }
+  const running = await startWorkout(p.db, { title: 'nu', exerciseIds: [calf.id] })
+  const mine = await editExercise(p.db, calf.id, { ...base, kind: 'duration' }); await p.sync.run(); expect(p.sync.refused).toBe(0)
+  expect(mine).not.toBe(calf.id); expect((await old()).items[0]).toMatchObject({ exercise_id: calf.id, sets: [{ weight_kg: 40, reps: 12 }] })
+  expect((await p.db.workout_exercises.where('workout_id').equals(running).first())!.exercise_id).toBe(mine)
+  const used = async (t: string) => (await p.db.template_exercises.where('template_id').equals(t).toArray()).map((x) => x.exercise_id)
+  expect(await used(template.id)).toContain(mine); expect(await used(template.id)).not.toContain(calf.id)
+  await b.sync.run(); const seen = async (x: typeof p, id: string) => choices(await x.db.exercises.toArray(), id).filter((e) => e.name === calf.name).map((e) => e.id)
+  expect([await seen(p, A), await seen(b, B)]).toEqual([[mine], [calf.id]])
+  expect((await b.db.template_exercises.toArray()).filter((t) => t.exercise_id === calf.id).length).toBe(1)
+  // alleen hernoemen: geschiedenis verhuist mee
+  await log(mine, { duration_s: 45 }); expect(await editExercise(p.db, mine, { ...base, name: 'Calf hold', kind: 'duration' })).toBe(mine)
+  await editExercise(p.db, mine, { ...base, kind: 'duration' }); expect(await editExercise(p.db, mine, { ...base, kind: 'weight_reps' })).toBe(calf.id)
+  expect(await seen(p, A)).toEqual([calf.id]); expect(await used(template.id)).toContain(calf.id)
+  const renamed = await editExercise(p.db, calf.id, { ...base, name: 'Kuiten staand', kind: 'weight_reps' }); expect((await old()).items[0].exercise_id).toBe(renamed)
+  await p.sync.run(); expect([p.sync.state, p.sync.refused, await p.db.pending()]).toEqual(['idle', 0, 0])
 })
 
 // Alleen op de computer waar het privébestand staat

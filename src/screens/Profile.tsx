@@ -1,12 +1,15 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { Avatar } from '../components/Avatar'
 import { Picture } from '../components/Photos'
 import { OPENING_KEY } from '../components/Opening'
 import { Confirm, Screen } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { explain } from '../lib/errors'
 import { useOnline } from '../lib/online'
-import { shrink } from '../lib/photos'
+import { avatarKey, setAvatar } from '../lib/avatars'
+import { shrink, square } from '../lib/photos'
 import { useStore, useSync } from '../lib/store'
 import { supabase } from '../lib/supabase'
 
@@ -80,6 +83,7 @@ export function Profile() {
         <NoteLine note={outNote} />
       </section>
 
+      <ProfilePhoto />
       <OpeningPhoto />
       <Link className="secondary button" to="/importeren">Oude trainingen importeren</Link>
 
@@ -90,6 +94,25 @@ export function Profile() {
       </p>
       {sync.pending > 0 && online && <button className="secondary" disabled={sync.state === 'busy'} onClick={() => void sync.run()}>Nu versturen</button>}
     </Screen>
+  )
+}
+
+function ProfilePhoto() {
+  const { db } = useStore(), online = useOnline(), [note, setNote] = useState<Note>(null), [busy, setBusy] = useState(false)
+  const has = useLiveQuery(async () => !!(await db.meta.get(avatarKey(db.userId))), [db])
+  async function run(work: () => Promise<void>, done: string) {
+    setBusy(true); setNote(null)
+    try { await work(); setNote({ text: done }) } catch (e) { setNote({ text: explain((e ?? {}) as object), bad: true }) }
+    setBusy(false)
+  }
+  return (
+    <section className="card">
+      <div className="who"><Avatar id={db.userId} large /><div><h2>Profielfoto</h2><p className="muted">Klein te zien in de feed.</p></div></div>
+      <label className={`secondary button ${!online || busy ? 'off' : ''}`}>{busy ? 'Even wachten' : has ? 'Andere profielfoto kiezen' : 'Profielfoto kiezen'}
+        <input type="file" accept="image/*" disabled={!online || busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void run(async () => setAvatar(db, await square(f)), 'Profielfoto opgeslagen.') }} /></label>
+      {has && <button className="text" disabled={!online || busy} onClick={() => void run(() => setAvatar(db, null), 'Profielfoto weggehaald.')}>Profielfoto weghalen</button>}
+      <NoteLine note={note} />
+    </section>
   )
 }
 

@@ -18,12 +18,17 @@ const DEFAULT_SETS = 3
 const planned = (item: FullExercise, before: WorkoutSet[], ended: boolean) =>
   ended || item.skipped ? 0 : before.length || (isCardio(item.exercise.kind) ? 1 : DEFAULT_SETS)
 
-type Data = { workouts: FullWorkout[]; previous: Map<string, WorkoutSet[]> }
+type Data = { workouts: FullWorkout[]; previous: Map<string, WorkoutSet[]>; ticked: Set<string> }
+/** Afgevinkte oefeningen van de lopende training. Alleen op deze telefoon; na het afronden niet meer nodig. */
+const tickKey = (id: string) => `klaar-${id}`
 
 export function Log() {
   const { id = '' } = useParams(), { db } = useStore(), go = useNavigate(), name = useNames()
   const [who, setWho] = useState(db.userId), [at, setAt] = useState<number | null>(null)
   const [picking, setPicking] = useState<'add' | 'swap' | null>(null), [ask, setAsk] = useState<'finish' | 'discard' | 'drop' | null>(null)
+
+  const atNow = useRef(at)
+  useEffect(() => { atNow.current = at }, [at])
 
   const data = useLiveQuery(async (): Promise<Data | null> => {
     const first = await db.workouts.get(id)
@@ -33,31 +38,46 @@ export function Log() {
     if (!first.joint_id && first.user_id !== db.userId) return null
     const workouts = (await load(db, rows)).sort((a, b) => Number(b.user_id === db.userId) - Number(a.user_id === db.userId))
     const previous = new Map(await Promise.all(workouts.flatMap((w) => w.items.map(async (i) => [i.id, await previousSets(db, w, i.exercise_id)] as const))))
-    return { workouts, previous }
+    const ids = workouts.flatMap((w) => w.items.map((i) => i.id)), ticks = await db.meta.bulkGet(ids.map(tickKey))
+    return { workouts, previous, ticked: new Set(ids.filter((_, n) => ticks[n])) }
   }, [db, id])
 
   if (data === undefined) return null
   if (data === null) return <Screen title="Niet gevonden" right={<Back to="/" />}><p className="muted">Deze training bestaat niet meer.</p></Screen>
 
-  const { workouts, previous } = data
+  const { workouts, previous, ticked } = data
   const mine = workouts.find((w) => w.user_id === who) ?? workouts[0], other = workouts.find((w) => w !== mine)
   const ended = mine.ended_at !== null
-  const left = (i: FullExercise) => planned(i, previous.get(i.id) ?? [], ended) - i.sets.length
-  const item = mine.items.find((i) => i.position === at) ?? (ended ? mine.items[0] : mine.items.find((i) => left(i) > 0) ?? mine.items[mine.items.length - 1])
+  const done = (i: FullExercise) => !ended && i.sets.length > 0 && ticked.has(i.id)
+  const todo = (i: FullExercise) => !ended && !done(i) && !(i.skipped && !i.sets.length)
+  const state = (i: FullExercise) => (ended || !i.sets.length ? '' : done(i) ? 'finished' : 'busy')
+  const left = (i: FullExercise) => done(i) ? 0 : planned(i, previous.get(i.id) ?? [], ended) - i.sets.length
+  const item = mine.items.find((i) => i.position === at) ?? (ended ? mine.items[0] : mine.items.find(todo) ?? mine.items[mine.items.length - 1])
   const rest = mine.items.filter((i) => i !== item)
-  const following = item && (mine.items.find((i) => i.position > item.position && left(i) > 0) ?? mine.items.find((i) => i !== item && left(i) > 0))
+  const following = item && (mine.items.find((i) => i.position > item.position && todo(i)) ?? mine.items.find((i) => i !== item && todo(i)))
   const open = (i: FullExercise) => { setAt(i.position); setWho(db.userId); window.scrollTo(0, 0) }
 
   /** Na een set is de ander aan de beurt, zolang die hier nog sets te gaan heeft. */
   const saved = (isNew: boolean) => {
-    if (!item) return
+    // Intussen al een andere oefening geopend? Dan daar blijven.
+    if (!item || atNow.current !== at) return
     setAt(item.position)
     const t = twin(item, other)
     if (isNew && t && other && left(t) > 0) setWho(other.user_id)
   }
+  /** Afvinken: samen is eerst de ander nog aan de beurt als die hier ook bezig is, anders door naar de volgende. */
+  async function tick() {
+    if (!item) return
+    await db.meta.put({ key: tickKey(item.id), value: '1' })
+    const t = twin(item, other)
+    setAt(item.position)
+    if (t && other && t.sets.length && !(await db.meta.get(tickKey(t.id)))) setWho(other.user_id)
+    else if (following) open(following)
+  }
+  const wrapUp = () => (workouts.some((w) => w.items.some(todo)) ? setAsk('finish') : void complete_())
   async function complete_() {
     if (!workouts.some((w) => setsOf(w).length)) return setAsk('discard')
-    if (!ended) await finish(db, workouts)
+    if (!ended) { await finish(db, workouts); await db.meta.where('key').startsWith('klaar-').delete() }
     go(ended ? `/sessie/${mine.id}` : `/klaar/${mine.id}`, { replace: true })
   }
 
@@ -69,12 +89,13 @@ export function Log() {
     }} />
 
   return (
-    <Screen title={mine.title || 'Training'} right={<button className="text" onClick={() => (ended || !workouts.some((w) => w.items.some((i) => left(i) > 0)) ? complete_() : setAsk('finish'))}>{ended ? 'Klaar' : 'Afronden'}</button>}>
+    <Screen title={mine.title || 'Training'} right={<button className="text" onClick={wrapUp}>{ended ? 'Klaar' : 'Afronden'}</button>}>
       {workouts.length > 1 && <div className="segments" role="group" aria-label="Wie">{[...workouts].map((w) => (
         <button key={w.id} aria-pressed={w === mine} onClick={() => { if (item) setAt(item.position); setWho(w.user_id) }}>{name(w.user_id)}</button>))}</div>}
 
-      {item ? <ExerciseCard key={item.id} item={item} before={previous.get(item.id) ?? []} count={planned(item, previous.get(item.id) ?? [], ended)} onSaved={saved}
-        next={following ? { label: `Verder met ${following.exercise.name}`, go: () => open(following) } : ended ? null : { label: 'Training afronden', go: complete_ }}
+      {item ? <ExerciseCard key={item.id} item={item} before={previous.get(item.id) ?? []} count={done(item) ? 0 : planned(item, previous.get(item.id) ?? [], ended)} onSaved={saved}
+        state={state(item)} onTick={ended ? null : tick} onUntick={() => db.meta.delete(tickKey(item.id))}
+        next={following ? { label: `Verder met ${following.exercise.name}`, go: () => open(following) } : ended ? null : { label: 'Training afronden', go: wrapUp }}
         menu={{
           up: mine.items.indexOf(item) > 0 ? () => { setAt(mine.items[mine.items.indexOf(item) - 1].position); void moveExercise(db, workouts, item, -1) } : null,
           down: mine.items.indexOf(item) < mine.items.length - 1 ? () => { setAt(mine.items[mine.items.indexOf(item) + 1].position); void moveExercise(db, workouts, item, 1) } : null,
@@ -83,17 +104,18 @@ export function Log() {
             for (const i of [item, twin(item, other)]) if (i) await db.change('workout_exercises', i.id, { skipped: !item.skipped })
             if (!item.skipped && following) open(following)
           },
+          kind: isCardio(item.exercise.kind) ? null : () => go(`/oefening/${item.exercise_id}`),
           drop: () => setAsk('drop'),
         }} /> : <section className="card empty"><h2>Lege training</h2><p>Voeg je eerste oefening toe.</p></section>}
 
       {rest.length > 0 && <section className="card list">{rest.map((i) => (
-        <button key={i.id} className="row" onClick={() => open(i)}><span className="grow">{i.exercise.name}</span>
-          <small>{i.skipped && !i.sets.length ? 'Overgeslagen' : ended ? `${i.sets.length} sets` : left(i) <= 0 && i.sets.length ? 'Klaar' : `${i.sets.length} van ${planned(i, previous.get(i.id) ?? [], ended)}`}</small></button>))}</section>}
+        <button key={i.id} className={`row ${state(i)}`} onClick={() => open(i)}><span className="grow">{i.exercise.name}</span>
+          <small>{i.skipped && !i.sets.length ? 'Overgeslagen' : ended ? `${i.sets.length} sets` : done(i) ? 'Klaar' : i.sets.length ? `Bezig, ${i.sets.length} van ${Math.max(i.sets.length, planned(i, previous.get(i.id) ?? [], ended))}` : `${i.sets.length} van ${planned(i, previous.get(i.id) ?? [], ended)}`}</small></button>))}</section>}
       <button className="secondary" onClick={() => setPicking('add')}>Oefening toevoegen</button>
       <PhotoCard workoutId={(workouts.find((w) => w.user_id === db.userId) ?? mine).id} edit />
       {ended ? <Details key={mine.id} w={mine} /> : <button className="text" onClick={() => setAsk('discard')}>Training weggooien</button>}
 
-      {ask === 'finish' && <Confirm title="Training afronden?" text="Nog niet alle sets zijn gelogd. Wat je hebt gelogd blijft bewaard." action="Afronden" onNo={() => setAsk(null)} onYes={complete_} />}
+      {ask === 'finish' && <Confirm title="Training afronden?" text="Nog niet alles is afgevinkt. Wat je hebt gelogd, blijft bewaard." action="Afronden" onNo={() => setAsk(null)} onYes={complete_} />}
       {ask === 'discard' && <Confirm title="Training weggooien?" text={workouts.length > 1 && other && setsOf(workouts.find((w) => w.user_id !== db.userId)!).length
         ? `Jouw sets verdwijnen. De training van ${name(workouts.find((w) => w.user_id !== db.userId)!.user_id)} blijft bewaard.` : 'Deze training verdwijnt.'}
         action="Weggooien" onNo={() => setAsk(null)} onYes={async () => { await discard(db, workouts); go('/', { replace: true }) }} />}
@@ -107,9 +129,10 @@ export function Log() {
   )
 }
 
-type Menu = Record<'up' | 'down' | 'swap' | 'skip' | 'drop', (() => void) | null>
-function ExerciseCard({ item, before, count, next, menu, onSaved }: {
+type Menu = Record<'up' | 'down' | 'swap' | 'skip' | 'kind' | 'drop', (() => void) | null>
+function ExerciseCard({ item, before, count, next, menu, state, onSaved, onTick, onUntick }: {
   item: FullExercise; before: WorkoutSet[]; count: number; next: { label: string; go: () => void } | null; menu: Menu; onSaved: (isNew: boolean) => void
+  state: string; onTick: (() => void) | null; onUntick: () => Promise<void>
 }) {
   const { db } = useStore(), name = useNames(), { exercise: e, sets } = item, word = setWord(e.kind)
   const [editing, setEditing] = useState<string | null>(null), [extra, setExtra] = useState(false), [draft, setDraft] = useState<SetValues | null>(null)
@@ -126,6 +149,8 @@ function ExerciseCard({ item, before, count, next, menu, onSaved }: {
     await saveSet(db, item, values, edited?.id)
     setEditing(null); setExtra(false); setDraft(null); onSaved(!edited)
   }
+  // Na het opslaan verspringen de knoppen; een snelle tik mag dan niet op de verkeerde knop belanden
+  const calm = (fn: () => void) => () => { if (!lock.current) fn() }
   const form = (
     <li key="form" className={`active n${fields.length}`}>
       {fields.map((f) => <Field key={f.key} def={f} value={values[f.key]} onChange={(n) => setDraft({ ...values, [f.key]: n })} />)}
@@ -134,8 +159,8 @@ function ExerciseCard({ item, before, count, next, menu, onSaved }: {
   )
   const upcoming = adding ? Array.from({ length: Math.max(0, count - sets.length - 1) }, (_, k) => sets.length + 1 + k) : []
   return (
-    <section className="card">
-      <div><h2>{e.name}</h2>
+    <section className={`card ${state}`}>
+      <div><h2>{e.name}</h2>{state && <p className="state">{state === 'finished' ? 'Klaar' : 'Bezig, nog niet afgevinkt'}</p>}
         <p className="muted">{item.skipped ? 'Overgeslagen' : before.length ? `Vorige keer ${before.map((s) => setText(e.kind, s)).join(', ')}` : 'Eerste keer'}
           {e.per_dumbbell && '. Gewicht per dumbbell'}</p></div>
       <ol className="sets">
@@ -149,13 +174,15 @@ function ExerciseCard({ item, before, count, next, menu, onSaved }: {
       {edited ? <><button className="primary" disabled={!ready} onClick={save}>{word} opslaan</button>
         <div className="pair"><button className="secondary" onClick={() => setEditing(null)}>Annuleren</button>
           <button className="secondary" onClick={() => { void remove(db, 'workout_sets', edited.id); setEditing(null) }}>{word} verwijderen</button></div></>
-        : adding ? <button className="primary" disabled={!ready} onClick={save}>{word} {sets.length + 1} opslaan</button>
-        : <>{next && <button className="primary" onClick={next.go}>{next.label}</button>}
-          <button className="secondary" onClick={() => setExtra(true)}>{sets.length ? `Extra ${word.toLowerCase()}` : `${word} toevoegen`}</button></>}
+        : adding ? <><button className="primary" disabled={!ready} onClick={save}>{word} {sets.length + 1} opslaan</button>
+          {onTick && sets.length > 0 && <button className="secondary" onClick={calm(onTick)}>Oefening afvinken</button>}</>
+        : <>{onTick && state === 'busy' ? <button className="primary" onClick={calm(onTick)}>Oefening afvinken</button> : next && <button className="primary" onClick={calm(next.go)}>{next.label}</button>}
+          <button className="secondary" onClick={calm(() => { void onUntick(); setExtra(true) })}>{sets.length ? `Extra ${word.toLowerCase()}` : `${word} toevoegen`}</button></>}
       <details className="more"><summary>Oefening aanpassen</summary><div className="pair">
         {menu.up && <button className="secondary" onClick={menu.up}>Omhoog</button>}{menu.down && <button className="secondary" onClick={menu.down}>Omlaag</button>}
         {menu.swap && <button className="secondary" onClick={menu.swap}>Wisselen</button>}
         {menu.skip && <button className="secondary" onClick={menu.skip}>{item.skipped ? 'Toch doen' : 'Overslaan'}</button>}
+        {menu.kind && <button className="secondary" onClick={menu.kind}>Anders loggen</button>}
         <button className="secondary" onClick={menu.drop!}>Weghalen</button></div></details>
     </section>
   )

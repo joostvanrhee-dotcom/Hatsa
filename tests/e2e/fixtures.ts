@@ -10,7 +10,8 @@ export const test = base.extend<{ world: World; app: Page }>({
   world: async ({}, use) => {
     const { db, as } = await freshDb(), server = new FakeSupabase(as), net = { off: false }
     await db.exec(`update profiles set display_name = 'Bo' where id = '${B}'`)
-    const attach = async (c: BrowserContext) => void await c.route('https://test.supabase.co/**', async (route) => {
+    const extra: BrowserContext[] = []
+    const attach = async (c: BrowserContext) => { extra.push(c); await c.route('https://test.supabase.co/**', async (route) => {
       if (net.off) return route.abort('internetdisconnected')
       const r = route.request(), url = r.url()
       if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
@@ -23,8 +24,9 @@ export const test = base.extend<{ world: World; app: Page }>({
       const out = await server.handle({ method: r.method(), url, headers: await r.allHeaders(), body: r.postDataBuffer()?.length ? (/json/.test(r.headers()['content-type'] ?? '') ? r.postData() : r.postDataBuffer()) : null })
       return out.raw ? route.fulfill({ status: 200, headers: cors, contentType: 'image/jpeg', body: Buffer.from(out.raw) })
         : out.status === 204 ? route.fulfill({ status: 204, headers: cors }) : route.fulfill({ status: out.status, headers: cors, json: out.body })
-    })
+    }) }
     await use({ db, server, net, attach, n: async (t, w = 'true') => Number((await db.query<{ n: number }>(`select count(*) n from ${t} where ${w}`)).rows[0].n) })
+    await Promise.all(extra.map((c) => c.close().catch(() => {})))
     await db.close()
   },
   app: async ({ page, context, world }, use) => {

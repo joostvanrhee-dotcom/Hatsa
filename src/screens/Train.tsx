@@ -36,7 +36,7 @@ export function Train() {
         ? <Link key={t.id} className="row" to={`/sjabloon/${t.id}`}><span className="grow">{t.name}</span><small>Wijzigen</small></Link>
         : <button key={t.id} className="row" onClick={() => start(t.name, t.ids, t.id)}><span className="grow">{t.name}
           {t.ids.length > 1 && <small>{t.ids.length} oefeningen</small>}</span></button>)}</section>}
-      {editing ? <Link className="secondary button" to="/sjabloon/nieuw">Nieuw sjabloon</Link>
+      {editing ? <><Link className="secondary button" to="/sjabloon/nieuw">Nieuw sjabloon</Link><Link className="secondary button" to="/oefeningen">Oefeningen aanpassen</Link></>
         : <button className="secondary" onClick={() => start('Training', [])}>Lege training</button>}
       {!data.templates.length && <p className="muted center">Je sjablonen verschijnen zodra er internet is.</p>}
     </Screen>

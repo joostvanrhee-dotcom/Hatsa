@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Avatar } from '../components/Avatar'
 import { Picture, usePhotos } from '../components/Photos'
 import { Empty, Screen } from '../components/ui'
 import { useAuth } from '../lib/auth'
@@ -16,7 +17,7 @@ function Session({ w, together }: { w: FullWorkout; together: boolean }) {
   const when = w.import_batch ? dayText(w.started_at) : `${dayText(w.started_at)}, ${timeText(w.started_at)}`
   return (
     <Link to={`/sessie/${w.id}`} className="card activity">
-      <div className="who"><b className="initial" aria-hidden="true">{name[0]}</b>
+      <div className="who"><Avatar id={w.user_id} />
         <span><b>{name}</b>{together && other && ` met ${other.display_name}`}<small>{when}</small></span></div>
       <h2>{w.title || 'Training'}</h2>
       {stats.length > 0 && <dl className="stats">{stats.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
