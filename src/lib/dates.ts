@@ -8,6 +8,8 @@ export const daysBetween = (a: string, b: string) => Math.round((+noon(b) - +noo
 const shift = (key: string, days: number) => new Date(+noon(key) + days * 864e5).toISOString().slice(0, 10)
 export const mondayOf = (key: string) => shift(key, -((noon(key).getUTCDay() + 6) % 7))
 
+export const timeText = (t: string) => new Date(t).toLocaleTimeString('nl-NL', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })
+
 export function weekOf(times: string[], now: Date | string = new Date()) {
   const today = dayKey(now), monday = mondayOf(today), trained = new Set(times.map(dayKey))
   return ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'].map((name, i) => ({ name, done: trained.has(shift(monday, i)), now: shift(monday, i) === today }))

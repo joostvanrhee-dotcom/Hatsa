@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NO_VALUES, complete, finishTimes, incline, setText, suggest, volumeOf } from './training'
+import { NO_VALUES, complete, finishTimes, incline, highlights, setText, suggest, summary, type FullWorkout, volumeOf } from './training'
 
 const s = (weight_kg: number | null, reps: number | null) => ({ ...NO_VALUES, weight_kg, reps })
 describe('voorstel voor de volgende set', () => {
@@ -26,4 +26,18 @@ describe('afronden', () => {
   it('gewoon', () => expect(finishTimes(T('10:00'), [at(T('10:50'))], 0, Date.parse(T('11:00')))).toEqual({ started_at: T('10:00'), ended_at: T('11:00') }))
   it('vergeten: laatste set telt', () => expect(finishTimes(T('10:00'), [at(T('10:50'))], 0, Date.parse(T('23:00'))).ended_at).toBe(T('10:50')))
   it('cardio achteraf', () => expect(finishTimes(T('11:00'), [at(T('11:00'))], 1800, Date.parse(T('11:00')))).toEqual({ started_at: T('10:30'), ended_at: T('11:00') }))
+})
+
+it('korte regel per oefening', () => {
+  expect(summary('weight_reps', [s(50, 6), s(55, 5), s(55, 6)])).toBe('3 sets, tot 55 kg x 6')
+  expect(summary('weight_reps', [s(40, 12), s(40, 12)])).toBe('2 sets, 40 kg x 12')
+  expect(summary('assisted_reps', [s(32, 12), s(27, 8)])).toBe('2 sets, tot 27 kg hulp x 8')
+  expect(summary('weight_reps', [s(10, null)])).toBe('10 kg')
+  expect(summary('incline_walk', [{ ...NO_VALUES, duration_s: 300 }, { ...NO_VALUES, duration_s: 120 }])).toBe('2 blokken, 7 min')
+})
+it('cijfers op de kaart: alleen wat bekend is', () => {
+  const w = (kind: string, sets: object[], min = 0) => ({ started_at: '2027-01-04T10:00:00Z', ended_at: new Date(Date.parse('2027-01-04T10:00:00Z') + min * 60000).toISOString(), items: [{ exercise: { kind }, sets }] }) as unknown as FullWorkout
+  expect(highlights(w('weight_reps', [s(50, 10), s(50, 10)], 48))).toEqual([['Duur', '48 min'], ['Sets', '2'], ['Volume', '1.000 kg']])
+  expect(highlights(w('weight_reps', [s(10, null)]))).toEqual([['Sets', '1']])
+  expect(highlights(w('incline_walk', [{ ...NO_VALUES, duration_s: 1800, speed_kmh: 5, incline_pct: 12 }]))).toEqual([['Duur', '30 min'], ['Afstand', '2,5 km'], ['Hoogtemeters', '298']])
 })

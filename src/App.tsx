@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useRegisterSW } from 'virtual:pwa-register/react'
+import { Opening } from './components/Opening'
 import { Empty, Screen, TabBar } from './components/ui'
 import { AuthProvider, useAuth } from './lib/auth'
 import { StoreProvider } from './lib/store'
@@ -25,6 +26,7 @@ function Shell() {
   return (
     <StoreProvider key={userId} userId={userId}><HashRouter>
       <ScrollTop />
+      <Opening />
       <Routes>
         <Route path="/" element={<Feed />} />
         <Route path="/trainen" element={<Train />} />

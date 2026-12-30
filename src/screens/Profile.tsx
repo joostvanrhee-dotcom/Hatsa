@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Picture } from '../components/Photos'
+import { OPENING_KEY } from '../components/Opening'
 import { Confirm, Screen } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { explain } from '../lib/errors'
@@ -45,6 +46,7 @@ export function Profile() {
     if (await db.pending()) return setOutNote({ text: 'Er staan nog trainingen op deze telefoon die niet verstuurd zijn. Probeer het later opnieuw.', bad: true })
     const { error } = await supabase.auth.signOut({ scope: 'local' })
     if (error) return setOutNote({ text: explain(error), bad: true })
+    localStorage.removeItem(OPENING_KEY)
     await db.delete()
   }
 
@@ -111,11 +113,11 @@ function OpeningPhoto() {
     const { error } = await supabase.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg' })
     if (error) throw error
     await db.blobs.put({ path, blob }); await change({ opening_path: path }); await drop(old)
-  }, 'De foto staat op de feed.')
+  }, 'Opgeslagen. Je ziet hem als je Hatsa! opnieuw opent.')
 
   return (
     <section className="card">
-      <div><h2>Openingsfoto</h2><p className="muted">Staat bovenaan de feed, voor jullie allebei. De nieuwste telt.</p></div>
+      <div><h2>Openingsfoto</h2><p className="muted">Verschijnt kort als je Hatsa! opent, bij jullie allebei. De nieuwste telt.</p></div>
       {me?.opening_path && <>
         <div className="opening-preview"><Picture path={me.opening_path} alt="Jouw openingsfoto" /></div>
         <form onSubmit={(e) => { e.preventDefault(); const c = String(new FormData(e.currentTarget).get('caption')).trim(); void run(() => change({ opening_caption: c }), 'Bijschrift opgeslagen.') }}>
@@ -125,7 +127,7 @@ function OpeningPhoto() {
         <input type="file" accept="image/*" disabled={!online || busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f) }} /></label>
       {me?.opening_path && <button className="text" disabled={!online || busy} onClick={() => setAsk(true)}>Foto weghalen</button>}
       <NoteLine note={note} />
-      {ask && <Confirm title="Openingsfoto weghalen?" text="Hij verdwijnt bij jullie allebei van de feed." action="Weghalen" onNo={() => setAsk(false)}
+      {ask && <Confirm title="Openingsfoto weghalen?" text="Hij verdwijnt bij jullie allebei." action="Weghalen" onNo={() => setAsk(false)}
         onYes={() => { setAsk(false); const old = me?.opening_path; void run(async () => { await change({ opening_path: null, opening_caption: '' }); await drop(old) }, 'Weggehaald.') }} />}
     </section>
   )

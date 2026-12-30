@@ -45,7 +45,7 @@ test('samen op één telefoon, en de ander ziet het in het eigen account', async
   const rows = `workout_sets s join workout_exercises e on e.id = s.workout_exercise_id join workouts w on w.id = e.workout_id`
   await expect.poll(async () => [await world.n(rows, `w.user_id = '${A}' and weight_kg = 80`), await world.n(rows, `w.user_id = '${B}' and weight_kg = 45 and entered_by = '${A}'`)]).toEqual([2, 2])
   const c = await browser.newContext({ viewport: { width: 390, height: 844 } }); await world.attach(c); const bo = await c.newPage(); await login(bo, 'bo@example.com')
-  await bo.getByRole('link', { name: /Full body.*Bo/ }).click(); await expect(bo.getByText('Ingevoerd door Anna')).toBeVisible(); await shot(bo, 'detail'); await expect(bo.getByRole('link', { name: 'Wijzigen' })).toBeVisible(); await c.close()
+  await bo.getByRole('link', { name: /^Bo met Anna.*Full body/ }).click(); await expect(bo.getByText('Ingevoerd door Anna')).toBeVisible(); await shot(bo, 'detail'); await expect(bo.getByRole('link', { name: 'Wijzigen' })).toBeVisible(); await c.close()
 })
 
 test('cardio: stairmaster en incline walking met twee blokken', async ({ app, world }) => {
@@ -76,12 +76,16 @@ test('sjabloon maken en verwijderen, sessie bewerken en verwijderen, foto\'s', a
   await val(app, 'kg').fill('20'); await btn(app, 'Set 1 opslaan').click(); await app.getByLabel('Foto toevoegen').setInputFiles(photo); await expect(app.getByAltText('Foto bij de training')).toBeVisible()
   await btn(app, 'Afronden').click(); await yes(app, 'Afronden'); await btn(app, 'Naar de feed').click()
   await expect.poll(() => world.server.files.size).toBe(1); const meta = await sharp(Buffer.from([...world.server.files.values()][0])).metadata(); expect([meta.width, meta.height, meta.exif]).toEqual([1600, 1200, undefined])
-  await expect(app.getByAltText('Foto van Anna')).toBeVisible(); await app.getByRole('link', { name: /Armen/ }).click(); await app.getByRole('link', { name: 'Wijzigen' }).click()
+  await expect(app.getByAltText('Foto van Anna')).toBeVisible(); await shot(app, 'feedkaart', true); await app.getByRole('link', { name: /Armen/ }).click(); await app.getByRole('link', { name: 'Wijzigen' }).click()
   await app.getByLabel('Notitie').fill('Ging lekker'); await app.getByLabel('Duur in minuten').fill('45'); await shot(app, 'bewerken', true); await btn(app, 'Klaar').click(); await expect(app.getByText('Ging lekker')).toBeVisible(); await expect(app.getByText('45 min')).toBeVisible()
   await btn(app, 'Training verwijderen').click(); await yes(app, 'Verwijderen'); await expect(app.getByText('Nog geen trainingen')).toBeVisible(); await expect.poll(() => world.n('workouts', 'deleted_at is not null')).toBe(1)
   await tab(app, 'Trainen'); await btn(app, 'Aanpassen').click(); await app.getByRole('link', { name: /Armen/ }).click(); await btn(app, 'Sjabloon verwijderen').click(); await yes(app, 'Verwijderen'); await expect.poll(() => world.n('templates', `user_id = '${A}'`)).toBe(6)
   await tab(app, 'Profiel'); await app.getByLabel('Foto kiezen').setInputFiles(photo); await expect(app.getByAltText('Jouw openingsfoto')).toBeVisible(); await app.getByLabel('Bijschrift').fill('Eerst water. Dan Hatsa!'); await btn(app, 'Bijschrift opslaan').click(); await expect(app.getByText('Bijschrift opgeslagen.')).toBeVisible()
-  await tab(app, 'Feed'); await expect(app.getByText('Eerst water. Dan Hatsa!')).toBeVisible(); await expect(app.getByAltText('Openingsfoto')).toBeVisible()
+  // kort in beeld bij opstarten, daarna weg; niet bij wisselen van scherm
+  await app.waitForFunction(() => localStorage.getItem('hatsa-opening')?.includes('Eerst water')); await tab(app, 'Feed'); await expect(app.getByAltText('Openingsfoto')).toHaveCount(0)
+  await app.reload(); await expect(app.getByText('Eerst water. Dan Hatsa!')).toBeVisible(); await app.waitForTimeout(300); await shot(app, 'opening'); await expect(app.getByAltText('Openingsfoto')).toHaveCount(0, { timeout: 4000 })
+  await app.reload(); await btn(app, 'Openingsfoto sluiten').click(); await expect(app.getByAltText('Openingsfoto')).toHaveCount(0, { timeout: 500 })
+  await start(app, /^Core/); await expect(btn(app, 'Set 1 opslaan')).toBeVisible(); await app.reload(); await expect(btn(app, 'Set 1 opslaan')).toBeVisible(); await expect(app.getByAltText('Openingsfoto')).toHaveCount(0)
 })
 
 test('importeren met voorbeeld en terugdraaien', async ({ app, world }) => {
@@ -99,4 +103,16 @@ test('logscherm past op de smalste iPhone', async ({ app }) => {
     expect(Math.min(...await app.locator('input:not([type=file])').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize))))).toBeGreaterThanOrEqual(16)
     await btn(app, 'Training weggooien').click(); await yes(app, 'Weggooien')
   }
+})
+
+test('feed met echte variatie past op smal scherm', async ({ app }) => {
+  const sets = (n: number, v: object) => Array(n).fill(v), ex = (slug: string, v: object, n = 3) => ({ slug, sets: sets(n, v) })
+  const file = { format: 'hatsa-import', version: 1, source: 'feed', people: { Anna: [
+    { date: '2026-12-24', title: 'Legday', exercises: [ex('squat', { weight_kg: 55, reps: 6 }), ex('leg-extension', { weight_kg: 39, reps: 10 }), ex('glute-hyperextension', { weight_kg: 5, reps: 12 }), ex('romanian-deadlift', { weight_kg: 50, reps: 8 }), ex('hip-thrust', { weight_kg: 15, reps: 8 })] },
+    { date: '2026-12-29', title: 'Incline walking', minutes: 45, exercises: [ex('incline-walking', { duration_s: 300, speed_kmh: 5.5, incline_pct: 10 }, 9)] }] } }
+  await login(app); await tab(app, 'Profiel'); await app.getByRole('link', { name: 'Oude trainingen importeren' }).click()
+  await app.getByLabel('Bestand kiezen').setInputFiles({ name: 'i.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) }); await btn(app, 'Anna').click(); await btn(app, '2 trainingen toevoegen').click(); await expect(app.getByText('2 trainingen toegevoegd.')).toBeVisible()
+  await tab(app, 'Feed'); await expect(app.getByText('En nog 1 oefening')).toBeVisible(); await expect(app.getByText('9 blokken, 45 min')).toBeVisible(); await shot(app, 'feedlijst', true)
+  await app.setViewportSize({ width: 320, height: 568 }); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320); await shot(app, 'feedsmal', true)
+  expect(await app.evaluate(() => [...document.querySelectorAll('.activity')].every((c) => { const r = c.getBoundingClientRect().right - 19; return [...c.querySelectorAll('dd, dt, li *')].every((x) => x.getBoundingClientRect().right <= r) }))).toBe(true)
 })

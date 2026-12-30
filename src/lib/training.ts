@@ -78,6 +78,34 @@ export function durationText(w: Pick<Workout, 'started_at' | 'ended_at'>): strin
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} u ${String(min % 60).padStart(2, '0')}`
 }
 
+const total = (sets: SetValues[], f: (s: SetValues) => number) => sets.reduce((t, s) => t + f(s), 0)
+
+/** Eén regel per oefening voor de feed. Bij verschillende sets staat de zwaarste er, met "tot" ervoor. */
+export function summary(kind: Kind, sets: SetValues[]): string {
+  if (sets.length === 1) return setText(kind, sets[0])
+  if (isCardio(kind)) return `${sets.length} blokken, ${minutesText(total(sets, (s) => s.duration_s ?? 0))}`
+  // Hulpgewicht: minder kilo's is zwaarder
+  const w = (s: SetValues) => (kind === 'assisted_reps' ? -1 : 1) * (s.weight_kg ?? 0), size = (s: SetValues) => s.reps ?? s.duration_s ?? 0
+  const top = [...sets].sort((a, b) => w(b) - w(a) || size(b) - size(a))[0], text = setText(kind, top)
+  return `${sets.length} sets, ${sets.every((s) => setText(kind, s) === text) ? '' : 'tot '}${text}`
+}
+
+/** De cijfers bovenaan een kaart in de feed; alleen wat er echt bekend is. */
+export function highlights(w: FullWorkout): [label: string, value: string][] {
+  const cardio = w.items.filter((i) => isCardio(i.exercise.kind)).flatMap((i) => i.sets), strength = setsOf(w).length - cardio.length
+  const seconds = total(cardio, (s) => s.duration_s ?? 0), duration = durationText(w) ?? (seconds && !strength ? minutesText(seconds) : null)
+  const out: [string, string][] = duration ? [['Duur', duration]] : []
+  if (strength) {
+    const volume = workoutVolume(w)
+    out.push(['Sets', String(strength)]); if (volume) out.push(['Volume', `${nl(volume, 0)} kg`])
+  } else {
+    const distance = total(cardio, (s) => incline(s).distance), climb = total(cardio, (s) => incline(s).climb), floors = total(cardio, (s) => s.floors ?? 0)
+    if (distance) out.push(['Afstand', `${nl(distance / 1000, 2)} km`])
+    if (climb >= 1) out.push(['Hoogtemeters', nl(climb, 0)]); else if (floors) out.push(['Verdiepingen', String(floors)])
+  }
+  return out
+}
+
 /** Eindtijd en begintijd bij afronden. Vergeten af te ronden? Dan telt de laatste set. */
 export function finishTimes(startedAt: string, sets: Pick<WorkoutSet, 'logged_at' | 'duration_s'>[], cardioSeconds: number, now = Date.now()) {
   const last = Math.max(Date.parse(startedAt), ...sets.map((s) => Date.parse(s.logged_at)))
