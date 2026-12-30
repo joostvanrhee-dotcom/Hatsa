@@ -1,0 +1,16 @@
+name: Database actief en dicht
+# Zes keer per dag: houdt het gratis Supabase-project actief en controleert of
+# bezoekers nergens bij kunnen. Bij een fout mailt GitHub de eigenaar.
+on:
+  schedule: [{ cron: '17 */4 * * *' }]
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  controle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: node scripts/check-live.mjs

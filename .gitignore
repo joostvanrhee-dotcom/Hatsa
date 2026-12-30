@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-test/
+test-results/
+playwright-report/
+.env*
+.DS_Store
+# nooit trainingsdata of chats in de repository
+prive/
+*.csv
+WhatsApp*
+_chat.txt
