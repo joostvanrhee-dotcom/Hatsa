@@ -11,10 +11,10 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 - Fase 3 (inzicht, export), daarna fase 4 (Garmin, pas als Joost het zegt).
 
 ## Techniek
-- Vite, React, TypeScript, HashRouter. Live: https://joostvanrhee-dotcom.github.io/Hatsa/ (hoofdletter telt).
+- Vite, React, TypeScript, HashRouter. Live: https://hatsa.pages.dev/
 - `npm test` (database en beveiliging, PGlite), `npm run test:e2e` (schermen, Chrome), `npm run build`. Node 22.12 of hoger.
 - Op 30-12-2026 bleef GitHub Actions voor het hele account in de wachtrij hangen. Joost koos Cloudflare Pages: `npm run publiceren` test, bouwt en
-  zet online, vanaf deze computer (project `hatsa`, nog aan te maken). Code blijft op GitHub.
+  zet online, vanaf deze computer (project `hatsa`). Live sinds 30-12-2026: https://hatsa.pages.dev/. Code blijft op GitHub.
 - Het adres staat in `HATSA_BASE`: standaard `/`, voor GitHub Pages `/Hatsa/`.
 - Als Actions weer werkt: merge naar `main` publiceert automatisch (`site.yml`), alleen als alle tests slagen.
 - Migraties in `supabase/migrations`, oplopend genummerd. Joost plakt ze in de SQL Editor. Een gedraaide migratie
