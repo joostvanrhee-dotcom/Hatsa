@@ -11,6 +11,15 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 - Handmatig invoeren (gewicht, hardlopen, fietsen) en export: vervallen, keuze van Joost op 30-12-2026. Niet bouwen.
 - Fase 4 (Garmin): gebouwd in migratie 0003 en scherm `/garmin`. Migratie 0003 is gedraaid op 30-12-2026; die dus nooit meer wijzigen. Joost heeft gekoppeld; zijn sleutel verloopt eind december 2027.
 
+## Open eindjes (30-12-2026)
+- Bevestigen: heeft Mar een account en staan de twee eigen sjablonen daar ook? Zo niet: account maken, dan `prive/trainingen-mar.sql` nog eens draaien (geeft niets dubbel).
+- Bevestigen: inloggen en een hele training loggen op beide iPhones, ook met slecht bereik. Nooit op een echte iPhone getest.
+- Import van Mars oude trainingen: alleen met akkoord en vanuit het eigen account. Is alles binnen, dan de kopie van de chat in `prive/` wissen, na bevestiging van Joost.
+- GitHub Actions hangt; ticket loopt. Tot die tijd draait `database-controle.yml` niet en kan Supabase bij een tijd zonder gebruik pauzeren. Alternatief: controle via Cloudflare.
+- Pull request 2 (`fase-2-loggen` naar `main`) staat open; samenvoegen zodra Actions werkt.
+- Garmin: niet nagegaan of de hele geschiedenis binnen is. Sleutel vernieuwen in december 2027.
+- Oude GitHub-projecten opruimen: pas na het ticket, en per project bevestigen.
+
 ## Techniek
 - Vite, React, TypeScript, HashRouter. Live: https://hatsa.pages.dev/
 - `npm test` (database en beveiliging, PGlite), `npm run test:e2e` (schermen, Chrome), `npm run build`. Node 22.12 of hoger.
