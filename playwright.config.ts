@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 // Schermtests tegen de echte productiebuild, met een nagebootste Supabase.
 export default defineConfig({
-  testDir: 'tests/e2e', fullyParallel: true, workers: 4, timeout: 30_000,
+  testDir: 'tests/e2e', fullyParallel: true, workers: process.env.CI ? 2 : 6, timeout: 30_000,
   use: {
     baseURL: 'http://localhost:4173', channel: process.env.CI ? undefined : 'chrome',
     viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, locale: 'nl-NL',

@@ -1,0 +1,102 @@
+import sharp from 'sharp'
+import { A, B, btn, expect, login, shot, tab, test, yes } from './fixtures'
+
+const start = async (app: import('@playwright/test').Page, name: RegExp) => { await tab(app, 'Trainen'); await btn(app, name).click() }
+const val = (app: import('@playwright/test').Page, label: string) => app.getByRole('textbox', { name: label, exact: true })
+
+test('legday loggen, daarna is een gelijke set één tik', async ({ app, world }) => {
+  await login(app); await start(app, /^Legday/)
+  await expect(app.getByText('Eerste keer')).toBeVisible(); await expect(btn(app, 'Set 1 opslaan')).toBeDisabled()
+  await val(app, 'kg').fill('62,5'); await val(app, 'reps').fill('8'); await btn(app, 'Set 1 opslaan').dblclick()
+  await expect(btn(app, 'Set 2 opslaan')).toBeVisible(); await expect(val(app, 'kg')).toHaveValue('62,5')
+  await app.waitForTimeout(550); await btn(app, 'Set 2 opslaan').click(); await app.waitForTimeout(550); await btn(app, 'Set 3 opslaan').click()
+  await expect(btn(app, 'Verder met Leg Press')).toBeVisible(); await btn(app, 'Afronden').click(); await yes(app, 'Afronden')
+  await expect(app.getByText('1.500 kg')).toBeVisible(); await shot(app, 'klaar'); await btn(app, 'Naar de feed').click()
+  await expect(app.getByRole('link', { name: /Legday/ })).toBeVisible()
+  await expect.poll(() => world.n('workout_sets')).toBe(3)
+  await start(app, /^Legday/); await expect(app.getByText('Vorige keer 62,5 kg x 8, 62,5 kg x 8, 62,5 kg x 8')).toBeVisible()
+  await btn(app, 'Set 1 opslaan').click(); await expect(btn(app, /^Set 1, 62,5 kg x 8, gelogd/)).toBeVisible(); await shot(app, 'log')
+  // wijzigen en verwijderen van een set
+  await btn(app, /^Set 1,/).click(); await btn(app, 'kg meer').click(); await app.waitForTimeout(550); await btn(app, 'Set opslaan').click(); await expect(btn(app, /^Set 1, 65 kg/)).toBeVisible(); await expect(val(app, 'kg')).toHaveValue('65')
+  await btn(app, /^Set 1,/).click(); await btn(app, 'Set verwijderen').click(); await expect(btn(app, 'Set 1 opslaan')).toBeVisible()
+})
+
+test('zonder internet loggen en herladen: alles komt één keer aan', async ({ app, context, world }) => {
+  await login(app); await app.waitForFunction(() => navigator.serviceWorker.ready.then((r) => r.active?.state === 'activated'))
+  await tab(app, 'Trainen'); await expect(btn(app, /^Core/)).toBeVisible()
+  world.net.off = true; await context.setOffline(true); await btn(app, /^Core/).click()
+  await val(app, 'seconden').fill('45'); await btn(app, 'Set 1 opslaan').click(); await expect(btn(app, /^Set 1, 45 sec/)).toBeVisible()
+  await app.goto('/Hatsa/'); await app.reload(); await btn(app, 'Core hervatten').click()
+  await expect(btn(app, /^Set 1, 45 sec/)).toBeVisible(); await btn(app, 'Set 2 opslaan').click(); await expect(btn(app, /^Set 2, 45 sec/)).toBeVisible()
+  await btn(app, 'Afronden').click(); await yes(app, 'Afronden'); await expect(app.getByText(/Bewaard op deze telefoon/)).toBeVisible()
+  expect(await world.n('workouts')).toBe(0); world.net.off = false; await context.setOffline(false)
+  await expect.poll(() => world.n('workout_sets')).toBe(2); expect([await world.n('workouts', 'ended_at is not null'), await world.n('workout_exercises')]).toEqual([1, 5])
+})
+
+test('samen op één telefoon, en de ander ziet het in het eigen account', async ({ app, world, browser }) => {
+  await login(app); await tab(app, 'Trainen'); await app.getByRole('switch', { name: /Samen met Bo/ }).check(); await btn(app, /^Full body/).click()
+  const who = app.getByRole('group', { name: 'Wie' }).locator('[aria-pressed=true]')
+  for (const [i, kg] of [['1', '80'], ['1', '45'], ['2', ''], ['2', '']]) {
+    await expect(who).toHaveText(kg === '80' ? 'Anna' : kg === '45' ? 'Bo' : /Anna|Bo/)
+    if (kg) await val(app, 'kg').fill(kg)
+    await btn(app, `Set ${i} opslaan`).click(); await app.waitForTimeout(550)
+  }
+  await shot(app, 'samen'); await btn(app, 'Afronden').click(); await yes(app, 'Afronden'); await expect(app.getByRole('heading', { name: 'Bo' })).toBeVisible()
+  const rows = `workout_sets s join workout_exercises e on e.id = s.workout_exercise_id join workouts w on w.id = e.workout_id`
+  await expect.poll(async () => [await world.n(rows, `w.user_id = '${A}' and weight_kg = 80`), await world.n(rows, `w.user_id = '${B}' and weight_kg = 45 and entered_by = '${A}'`)]).toEqual([2, 2])
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 } }); await world.attach(c); const bo = await c.newPage(); await login(bo, 'bo@example.com')
+  await bo.getByRole('link', { name: /Full body.*Bo/ }).click(); await expect(bo.getByText('Ingevoerd door Anna')).toBeVisible(); await shot(bo, 'detail'); await expect(bo.getByRole('link', { name: 'Wijzigen' })).toBeVisible(); await c.close()
+})
+
+test('cardio: stairmaster en incline walking met twee blokken', async ({ app, world }) => {
+  await login(app); await start(app, /^Incline walking/)
+  await val(app, 'minuten').fill('20'); await val(app, 'km/u').fill('5'); await val(app, '% helling').fill('12'); await expect(app.getByText('1,67 km, 199 hoogtemeters')).toBeVisible()
+  await shot(app, 'cardio'); await btn(app, 'Blok 1 opslaan').click(); await btn(app, 'Extra blok').click(); await val(app, '% helling').fill('8'); await app.waitForTimeout(550); await btn(app, 'Blok 2 opslaan').click()
+  await btn(app, 'Training afronden').click(); await expect(app.getByText('40 min')).toBeVisible(); await btn(app, 'Naar de feed').click()
+  await start(app, /^Stairmaster/); await val(app, 'minuten').fill('25'); await val(app, 'level').fill('8'); await btn(app, 'Blok 1 opslaan').click(); await expect(btn(app, /25 min, level 8/)).toBeVisible()
+  await expect.poll(() => world.n('workout_sets')).toBe(3)
+})
+
+test('lege training met eigen oefening, wisselen, volgorde, overslaan', async ({ app, world }) => {
+  await login(app); await start(app, /^Lege training/); await btn(app, 'Oefening toevoegen').click()
+  await app.getByRole('searchbox').fill('Landmine'); await btn(app, 'Eigen oefening maken').click(); await app.getByLabel('Spiergroep').selectOption('schouders'); await btn(app, 'Opslaan en toevoegen').click()
+  await expect(app.getByRole('heading', { name: 'Landmine' })).toBeVisible()
+  await btn(app, 'Oefening toevoegen').click(); await app.getByRole('searchbox').fill('bench'); await btn(app, 'Bench Press').click(); await expect(app.getByRole('heading', { name: 'Bench Press' })).toBeVisible()
+  await app.getByText('Oefening aanpassen').click(); await shot(app, 'aanpassen'); await btn(app, 'Omhoog').click()
+  await app.getByText('Oefening aanpassen').click(); await expect(btn(app, 'Omlaag')).toBeVisible(); await btn(app, 'Wisselen').click(); await btn(app, 'Deadlift').first().click(); await expect(app.getByRole('heading', { name: 'Deadlift', exact: true })).toBeVisible()
+  await app.getByText('Oefening aanpassen').click(); await btn(app, 'Overslaan').click(); await expect(app.getByRole('heading', { name: 'Landmine' })).toBeVisible(); await expect(app.getByText('Overgeslagen')).toBeVisible()
+  await btn(app, 'Training weggooien').click(); await yes(app, 'Weggooien'); await expect(btn(app, 'Training starten')).toBeVisible(); await expect.poll(() => world.n('exercises', 'owner_id is not null')).toBe(1)
+})
+
+test('sjabloon maken en verwijderen, sessie bewerken en verwijderen, foto\'s', async ({ app, world }) => {
+  const photo = { name: 'f.jpg', mimeType: 'image/jpeg', buffer: await sharp({ create: { width: 2400, height: 1800, channels: 3, background: '#7a8ca5' } }).withExif({ IFD3: { GPSLatitude: '52/1 0/1 0/1' } }).jpeg().toBuffer() }
+  await login(app); await tab(app, 'Trainen'); await btn(app, 'Aanpassen').click(); await app.getByRole('link', { name: 'Nieuw sjabloon' }).click(); await app.getByLabel('Naam').fill('Armen')
+  for (const e of ['Hammer Curl', 'Tricep Pushdown']) { await btn(app, 'Oefening toevoegen').click(); await btn(app, e).click() }
+  await btn(app, 'Tricep Pushdown omhoog').click(); await shot(app, 'sjabloon'); await btn(app, 'Opslaan').click(); await btn(app, /^Armen/).click(); await expect(app.getByRole('heading', { name: 'Tricep Pushdown' })).toBeVisible()
+  await val(app, 'kg').fill('20'); await btn(app, 'Set 1 opslaan').click(); await app.getByLabel('Foto toevoegen').setInputFiles(photo); await expect(app.getByAltText('Foto bij de training')).toBeVisible()
+  await btn(app, 'Afronden').click(); await yes(app, 'Afronden'); await btn(app, 'Naar de feed').click()
+  await expect.poll(() => world.server.files.size).toBe(1); const meta = await sharp(Buffer.from([...world.server.files.values()][0])).metadata(); expect([meta.width, meta.height, meta.exif]).toEqual([1600, 1200, undefined])
+  await expect(app.getByAltText('Foto van Anna')).toBeVisible(); await app.getByRole('link', { name: /Armen/ }).click(); await app.getByRole('link', { name: 'Wijzigen' }).click()
+  await app.getByLabel('Notitie').fill('Ging lekker'); await app.getByLabel('Duur in minuten').fill('45'); await shot(app, 'bewerken', true); await btn(app, 'Klaar').click(); await expect(app.getByText('Ging lekker')).toBeVisible(); await expect(app.getByText('45 min')).toBeVisible()
+  await btn(app, 'Training verwijderen').click(); await yes(app, 'Verwijderen'); await expect(app.getByText('Nog geen trainingen')).toBeVisible(); await expect.poll(() => world.n('workouts', 'deleted_at is not null')).toBe(1)
+  await tab(app, 'Trainen'); await btn(app, 'Aanpassen').click(); await app.getByRole('link', { name: /Armen/ }).click(); await btn(app, 'Sjabloon verwijderen').click(); await yes(app, 'Verwijderen'); await expect.poll(() => world.n('templates', `user_id = '${A}'`)).toBe(6)
+  await tab(app, 'Profiel'); await app.getByLabel('Foto kiezen').setInputFiles(photo); await expect(app.getByAltText('Jouw openingsfoto')).toBeVisible(); await app.getByLabel('Bijschrift').fill('Eerst water. Dan Hatsa!'); await btn(app, 'Bijschrift opslaan').click(); await expect(app.getByText('Bijschrift opgeslagen.')).toBeVisible()
+  await tab(app, 'Feed'); await expect(app.getByText('Eerst water. Dan Hatsa!')).toBeVisible(); await expect(app.getByAltText('Openingsfoto')).toBeVisible()
+})
+
+test('importeren met voorbeeld en terugdraaien', async ({ app, world }) => {
+  const file = { format: 'hatsa-import', version: 1, source: 'test', people: { Anna: [{ date: '2026-01-09', title: 'Legday', exercises: [{ slug: 'squat', sets: [{ weight_kg: 40, reps: 10 }] }, { slug: 'walking-lunge', sets: [{ weight_kg: 10 }] }, { slug: 'barbell-row', sets: [{ weight_kg: 40, reps: 12 }], check: 'De oefening stond er niet bij.' }] }], Bo: [{ date: '2026-01-02', title: 'Legday', exercises: [{ slug: 'squat', sets: [{ weight_kg: 25, reps: 8 }] }] }] } }
+  await login(app); await tab(app, 'Profiel'); await app.getByRole('link', { name: 'Oude trainingen importeren' }).click()
+  await app.getByLabel('Bestand kiezen').setInputFiles({ name: 'i.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) }); await btn(app, 'Anna').click(); await expect(app.getByText('9 januari 2026')).toBeVisible(); await shot(app, 'import')
+  expect(await world.n('workouts')).toBe(0); await btn(app, '1 training toevoegen').click(); await expect.poll(() => world.n('workout_sets')).toBe(2); expect(await world.n('workouts', `user_id = '${B}'`)).toBe(0)
+  await btn(app, 'Import terugdraaien').click(); await yes(app, 'Terugdraaien'); await expect.poll(() => world.n('workouts', 'deleted_at is not null')).toBe(1)
+})
+
+test('logscherm past op de smalste iPhone', async ({ app }) => {
+  await app.setViewportSize({ width: 320, height: 568 }); await login(app)
+  for (const t of [/^Legday/, /^Incline walking/]) {
+    await start(app, t); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+    expect(Math.min(...await app.locator('input:not([type=file])').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize))))).toBeGreaterThanOrEqual(16)
+    await btn(app, 'Training weggooien').click(); await yes(app, 'Weggooien')
+  }
+})

@@ -6,8 +6,9 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 
 ## Stand
 - Fase 1 (basis): gebouwd, gekoppeld aan de echte Supabase (migratie 0001 gedraaid op 30-12-2026). Inloggen op de iPhones moet Joost nog bevestigen.
-- Fase 2 (loggen): ontwerpvoorbeelden van feed, logscherm en stats staan in `src/voorbeeld` (`npm run dev`, dan `/Hatsa/voorbeeld.html`; zit niet in de productiebuild). Wacht op Joosts reactie voordat de rest wordt gebouwd.
-- Fase 3 (inzicht, import, export), daarna fase 4 (Garmin, pas als Joost het zegt).
+- Fase 2 (loggen) en de import: gebouwd en getest op branch `fase-2-loggen`, nog niet live. Volgorde: eerst migratie 0002 draaien, dan pas mergen (de app vraagt de nieuwe kolommen op).
+- Voorbeeld van de stats staat nog in `src/voorbeeld` (`npm run dev`, dan `/Hatsa/voorbeeld.html`); weg zodra fase 3 er is.
+- Fase 3 (inzicht, export), daarna fase 4 (Garmin, pas als Joost het zegt).
 
 ## Techniek
 - Vite, React, TypeScript, HashRouter. Live: https://joostvanrhee-dotcom.github.io/Hatsa/ (hoofdletter telt).
@@ -30,6 +31,14 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
   geplande taken in openbare repositories uit na 60 dagen zonder repository-activiteit. Joost moet hem dan weer aanzetten.
 - localStorage wordt gedeeld met andere sites onder joostvanrhee-dotcom.github.io; gebruik altijd het voorvoegsel `hatsa-`.
 
+- Lokale database per account (`hatsa-<uid>`, Dexie). `src/lib/sync.ts` verstuurt en haalt op; uitloggen kan pas als alles verstuurd is.
+- Import (`src/lib/importer.ts`): vaste id's per bestand en datum, dus nooit dubbel. Twijfelregels (`check`) gaan alleen mee na aanvinken.
+  Iedereen importeert in het eigen account. Begin en eind zijn gelijk: dan toont de app geen duur. Terugdraaien via `import_batch`.
+- `assisted_reps`: gewicht is hulp, dus lager is sterker. Telt niet mee in volume; let hierop bij de grafieken van fase 3.
+- Oude squats, RDL's en rows staan als totaal inclusief stang van 20 kg. Hip thrust is een machine, zonder stang.
+- Sets uit de import kunnen `reps` null hebben: onbekend, niet nul.
+- Schermtests draaien tegen `tests/fakeSupabase.ts`, een nagebootste server op de echte migraties.
+
 ## Ontwerp
 Rustig, zakelijk, licht. Kleuren en maten alleen in `src/styles.css`. Geen schaduwen, verlopen, emoji, badges of
 hoofdletterlabels. Per scherm één hoofdzaak. Invoervelden minstens 16 px. Niet bouwen: doelen, rusttimer,
@@ -41,7 +50,7 @@ In het voorbeeld komt die uit `prive/opening.jpg` (niet in git). In de echte app
 afgeschermde opslag. De naam van zijn vriendin staat in `.env.local`; in de app komt die uit haar profiel.
 
 ## Privacy
-Nooit in de repository: trainingsdata, foto's, WhatsApp-export, geheime sleutels. De repository is openbaar.
+Nooit in de repository: trainingsdata, foto's, WhatsApp-export, geheime sleutels. Alles daarvan staat in `prive/` (niet in git). De repository is openbaar.
 
 ## Naam
 De app heet **Hatsa!**, met uitroepteken (keuze van Joost). Schrijf dat zo in de app en in berichten. In webadressen en bestandsnamen blijft het `Hatsa`.

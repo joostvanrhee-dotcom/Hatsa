@@ -1,24 +1,44 @@
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect } from 'react'
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { Empty, Screen, TabBar } from './components/ui'
 import { AuthProvider, useAuth } from './lib/auth'
+import { StoreProvider } from './lib/store'
+import { Feed } from './screens/Feed'
+import { Import } from './screens/Import'
+import { Log } from './screens/Log'
 import { Login } from './screens/Login'
 import { Profile } from './screens/Profile'
+import { Done, SessionDetail } from './screens/Session'
+import { TemplateEdit } from './screens/TemplateEdit'
+import { Train } from './screens/Train'
+
+function ScrollTop() {
+  const { pathname } = useLocation()
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  return null
+}
 
 function Shell() {
   const { userId } = useAuth()
   if (!userId) return <Login />
   return (
-    <HashRouter>
+    <StoreProvider key={userId} userId={userId}><HashRouter>
+      <ScrollTop />
       <Routes>
-        <Route path="/" element={<Screen title="Hatsa!"><Empty title="Nog geen trainingen">Hier komen straks jullie trainingen, met de nieuwste bovenaan.</Empty></Screen>} />
-        <Route path="/trainen" element={<Screen title="Trainen"><Empty title="Loggen volgt in fase 2">Je sjablonen staan al klaar in de database.</Empty></Screen>} />
-        <Route path="/stats" element={<Screen title="Stats"><Empty title="Nog niets te zien">Na je eerste training verschijnt hier je vooruitgang.</Empty></Screen>} />
+        <Route path="/" element={<Feed />} />
+        <Route path="/trainen" element={<Train />} />
+        <Route path="/training/:id" element={<Log />} />
+        <Route path="/klaar/:id" element={<Done />} />
+        <Route path="/sessie/:id" element={<SessionDetail />} />
+        <Route path="/sjabloon/:id" element={<TemplateEdit />} />
+        <Route path="/stats" element={<Screen title="Stats"><Empty title="Volgt in fase 3">Je trainingen worden nu al bewaard, dus je vooruitgang telt straks vanaf de eerste keer mee.</Empty></Screen>} />
         <Route path="/profiel" element={<Profile />} />
+        <Route path="/importeren" element={<Import />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <TabBar />
-    </HashRouter>
+    </HashRouter></StoreProvider>
   )
 }
 

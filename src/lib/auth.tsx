@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { storedUserId, supabase } from './supabase'
 
-export type Profile = { id: string; display_name: string; share_weight: boolean }
+export type Profile = { id: string; display_name: string; share_weight: boolean; opening_path: string | null; opening_caption: string; opening_updated_at: string | null }
 type Auth = {
   userId: string | null
   me: Profile | null
@@ -37,7 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const reload = useCallback(async () => {
-    const { data, error } = await supabase.from('profiles').select('id, display_name, share_weight')
+    const { data, error } = await supabase.from('profiles').select('id, display_name, share_weight, opening_path, opening_caption, opening_updated_at')
     setLoadFailed(!!error)
     if (error || !storedUserId()) return
     localStorage.setItem(PROFILES_KEY, JSON.stringify(data))

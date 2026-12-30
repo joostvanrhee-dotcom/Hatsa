@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { NavLink, useNavigate } from 'react-router-dom'
 
 const icons = {
   feed: <path d="M4 6h16M4 12h16M4 18h10" />,
@@ -38,3 +38,21 @@ export function Screen({ title, right, children }: { title: string; right?: Reac
 export const Empty = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="card empty"><h2>{title}</h2><p>{children}</p></section>
 )
+
+export function Back({ to }: { to?: string }) {
+  const go = useNavigate()
+  return <button type="button" className="text back" onClick={() => (to ? go(to) : window.history.length > 1 ? go(-1) : go('/'))}>Terug</button>
+}
+
+/** Vraagt bevestiging voor iets dat je niet zomaar terugdraait. */
+export function Confirm({ title, text, action, onYes, onNo }: { title: string; text: string; action: string; onYes: () => void; onNo: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => { ref.current?.showModal() }, [])
+  return (
+    <dialog ref={ref} onClose={onNo} aria-label={title}>
+      <h2>{title}</h2><p className="muted">{text}</p>
+      <button className="primary" onClick={onYes}>{action}</button>
+      <button className="secondary" onClick={() => ref.current?.close()}>Terug</button>
+    </dialog>
+  )
+}
