@@ -42,7 +42,7 @@ export function Garmin() {
           <li>Maak een sleutel, het liefst voor een jaar.</li><li>Kopieer de sleutel en plak hem hier.</li></ol>
         <label>Garmin-sleutel<input name="key" type="password" autoComplete="off" autoCapitalize="none" spellCheck={false} required /></label>
         <button className="primary" disabled={!online || busy}>{busy ? 'Even wachten' : 'Koppelen'}</button>
-        <p className="muted">De sleutel wordt versleuteld bewaard en is daarna niet meer te bekijken. Jullie zien allebei je activiteiten en hartslag, niet je route.</p></form>}
+        <p className="muted">De sleutel wordt versleuteld bewaard en is daarna niet meer te bekijken. Jullie zien allebei je activiteiten, hartslag en route.</p></form>}
       {note && <p className="error" role="alert">{note}</p>}
       {status && <button className="text" disabled={!online} onClick={() => setAsk(true)}>Garmin ontkoppelen</button>}
       {ask && <Confirm title="Garmin ontkoppelen?" text="Hatsa! vergeet je sleutel. Activiteiten die er al staan, blijven bewaard." action="Ontkoppelen" onNo={() => setAsk(false)}

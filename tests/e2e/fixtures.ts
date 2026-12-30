@@ -4,14 +4,17 @@ import { FakeSupabase, sessionFor } from '../fakeSupabase'
 
 export { A, B, expect }
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' }
-type World = { db: Awaited<ReturnType<typeof freshDb>>['db']; server: FakeSupabase; net: { off: boolean }; attach: (c: BrowserContext) => Promise<void>; n: (table: string, where?: string) => Promise<number> }
+type World = { db: Awaited<ReturnType<typeof freshDb>>['db']; server: FakeSupabase; net: { off: boolean }; tiles: { url: string; from?: string }[]; attach: (c: BrowserContext) => Promise<void>; n: (table: string, where?: string) => Promise<number> }
 
 export const test = base.extend<{ world: World; app: Page }>({
   world: async ({}, use) => {
     const { db, as } = await freshDb(), server = new FakeSupabase(as), net = { off: false }
     await db.exec(`update profiles set display_name = 'Bo' where id = '${B}'`)
-    const extra: BrowserContext[] = []
-    const attach = async (c: BrowserContext) => { extra.push(c); await c.route('https://test.supabase.co/**', async (route) => {
+    const extra: BrowserContext[] = [], tiles: World['tiles'] = []
+    const attach = async (c: BrowserContext) => { extra.push(c)
+    // Nooit de echte kaartdienst belasten met tests
+    await c.route('https://tile.openstreetmap.org/**', (route) => { tiles.push({ url: route.request().url(), from: route.request().headers()['referer'] }); return net.off ? route.abort() : route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#e8ede4" stroke="#c9d2c2"/></svg>' }) })
+    await c.route('https://test.supabase.co/**', async (route) => {
       if (net.off) return route.abort('internetdisconnected')
       const r = route.request(), url = r.url()
       if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
@@ -25,7 +28,7 @@ export const test = base.extend<{ world: World; app: Page }>({
       return out.raw ? route.fulfill({ status: 200, headers: cors, contentType: 'image/jpeg', body: Buffer.from(out.raw) })
         : out.status === 204 ? route.fulfill({ status: 204, headers: cors }) : route.fulfill({ status: out.status, headers: cors, json: out.body })
     }) }
-    await use({ db, server, net, attach, n: async (t, w = 'true') => Number((await db.query<{ n: number }>(`select count(*) n from ${t} where ${w}`)).rows[0].n) })
+    await use({ db, server, net, tiles, attach, n: async (t, w = 'true') => Number((await db.query<{ n: number }>(`select count(*) n from ${t} where ${w}`)).rows[0].n) })
     await Promise.all(extra.map((c) => c.close().catch(() => {})))
     await db.close()
   },

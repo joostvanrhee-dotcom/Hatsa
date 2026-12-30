@@ -1,3 +1,4 @@
+import { fitFile, ROUND, zipFile } from '../fit'
 import sharp from 'sharp'
 import { A, B, btn, expect, login, shot, tab, test, yes } from './fixtures'
 
@@ -231,7 +232,27 @@ test('garmin: koppelen, daarna staat alles in feed, stats, kalender en streak, o
 })
 
 test('zonder de nieuwe database-update blijft alles gewoon werken', async ({ app, world }) => {
-  await world.db.exec(`drop function public.garmin_status(); alter table external_activities drop column deleted_at`)
+  await world.db.exec(`drop function public.garmin_status(); drop trigger forget_route on external_activities; alter table external_activities drop column deleted_at`)
   await login(app); await start(app, /^Core/); await val(app, 'seconden').fill('30'); await btn(app, 'Set 1 opslaan').click(); await btn(app, 'Afronden').click(); await yes(app, 'Afronden'); await expect.poll(() => world.n('workouts', 'ended_at is not null')).toBe(1)
   await tab(app, 'Profiel'); await expect(app.getByText('Verbonden met de database')).toBeVisible(); await app.getByRole('link', { name: 'Garmin' }).click(); await expect(app.getByText('De koppeling is nog niet klaar in de database.')).toBeVisible()
+})
+
+test('kaartje: route komt vanzelf, ook bij de ander en zonder internet', async ({ app, world, browser }) => {
+  await app.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'))
+  const act = (id: number, typeKey: string, day: string) => ({ activityId: id, startTimeGMT: `${day} 08:00:00`, activityType: { typeKey }, duration: 1659, distance: 5000 })
+  const answer = (match: string, status: number, content: string) => world.db.query(`insert into extensions.answers values ($1, $2, $3)`, [match, status, content])
+  await answer('key/token', 200, 'tok'); await answer('limit=20', 200, JSON.stringify([act(3, 'running', '2026-12-29'), act(2, 'treadmill_running', '2026-12-28'), act(1, 'walking', '2026-12-27')]))
+  await answer('files/activity/3', 200, zipFile('3.fit', fitFile(ROUND)).toString('base64')); await answer('files/activity/2', 200, zipFile('2.fit', fitFile([])).toString('base64')); await answer('files/activity/1', 200, Buffer.from('<html>kapot</html>, geen zipbestand').toString('base64'))
+  await login(app); await tab(app, 'Profiel'); await app.getByRole('link', { name: 'Garmin' }).click(); await app.getByLabel('Garmin-sleutel').fill('sleutel-123'); await btn(app, 'Koppelen').click(); await expect(app.getByRole('heading', { name: 'Gekoppeld' })).toBeVisible()
+  await tab(app, 'Feed'); const map = app.getByRole('img', { name: 'Kaart van de route' }); await expect(map).toHaveCount(1); await expect.poll(() => world.n('external_activities', `route <> ''`)).toBe(1); await expect.poll(() => world.n('external_activities', `route = ''`)).toBe(1); expect(await world.n('external_activities', 'route is null')).toBe(1)
+  await expect.poll(() => world.tiles.length).toBeGreaterThan(1); expect(world.tiles.every((t) => /^http:\/\/localhost:\d+\/$/.test(t.from ?? ''))).toBe(true); await expect.poll(() => map.locator('img').first().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(256); await shot(app, 'kaart')
+  await app.setViewportSize({ width: 320, height: 568 }); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320); await app.setViewportSize({ width: 390, height: 844 })
+  await app.locator('.activity').first().click(); await expect(app.getByRole('link', { name: '© OpenStreetMap' })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright'); await expect(map).toBeVisible()
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 } }); await world.attach(c); const bo = await c.newPage(); await login(bo, 'bo@example.com'); await expect(bo.getByRole('img', { name: 'Kaart van de route' })).toHaveCount(1)
+  world.net.off = true; await tab(app, 'Feed'); await expect(map.locator('svg')).toBeVisible()
+})
+
+test('zonder migratie 0004 blijven activiteiten gewoon binnenkomen', async ({ app, world }) => {
+  await world.db.exec(`drop function public.garmin_route_file(uuid); drop function public.garmin_route_save(uuid, text); drop trigger forget_route on external_activities; alter table external_activities drop column route; insert into external_activities (user_id, source, external_id, sport, started_at, duration_s, distance_m) values ('${A}', 'garmin', '9', 'running', now(), 1659, 5000)`)
+  await login(app); await expect(app.getByText('5:32 /km')).toBeVisible(); await expect(app.locator('.map')).toHaveCount(0)
 })

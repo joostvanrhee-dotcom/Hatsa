@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, useSyncExterna
 import { useAuth } from './auth'
 import { refreshAvatar } from './avatars'
 import { HatsaDb } from './db'
+import { fetchRoutes } from './routes'
 import { supabase } from './supabase'
 import { Sync } from './sync'
 
@@ -24,11 +25,14 @@ export function StoreProvider({ userId, children }: { userId: string; children: 
     // Na elke lokale wijziging snel versturen
     let last = 0
     const watch = pendingCount(db).subscribe((n) => { if (n > 0 && n !== last) soon(800); last = n })
+    // Routes staan los van het synchroniseren en mogen het nooit ophouden
+    let alive = true
+    const routes = sync.subscribe(() => { if (sync.state === 'idle') void fetchRoutes(db, supabase, () => alive && navigator.onLine) })
     const every = setInterval(wake, 60_000)
     window.addEventListener('online', wake)
     document.addEventListener('visibilitychange', wake)
     return () => {
-      clearTimeout(timer); clearInterval(every); watch.unsubscribe()
+      clearTimeout(timer); clearInterval(every); watch.unsubscribe(); alive = false; routes()
       window.removeEventListener('online', wake); document.removeEventListener('visibilitychange', wake)
     }
   }, [db, sync])

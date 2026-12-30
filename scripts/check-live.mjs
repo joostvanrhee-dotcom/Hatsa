@@ -21,6 +21,9 @@ await Promise.all(tables.map(async (t) => {
   check((r.status === 401 || r.status === 403) && body.code === '42501', `${t} is dicht voor bezoekers`)
 }))
 
+const route = await get('/rest/v1/rpc/garmin_route_file', { method: 'POST', body: '{"p_id":"00000000-0000-4000-8000-000000000000"}' })
+check(!route.ok, 'routes zijn dicht voor bezoekers')
+
 const settings = await (await get('/auth/v1/settings')).json()
 check(settings.disable_signup === true, 'openbare registratie staat uit')
 check(settings.external?.anonymous_users !== true, 'anoniem inloggen staat uit')

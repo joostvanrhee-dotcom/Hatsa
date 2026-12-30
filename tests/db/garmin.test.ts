@@ -62,3 +62,22 @@ it('sporten herkennen', async () => {
   expect(await Promise.all(['trail_running', 'treadmill_running', 'virtual_run', 'indoor_cycling', 'mountain_biking', 'virtual_ride', 'hiking', 'casual_walking', 'motorcycling', 'lap_swimming', 'strength_training'].map(of)))
     .toEqual(['running', 'running', 'running', 'cycling', 'cycling', 'cycling', 'walking', 'walking', 'motorcycling', 'lap_swimming', 'strength_training'])
 })
+
+it('route: alleen de eigenaar haalt op en bewaart, allebei zien hem', async () => {
+  await good([act(1), act(2, 'running', '2026-12-21 08:00:00')]); await connect(); const [one, two] = await rows(), file = async (who: string, id: string) => (await t.as(who, `select public.garmin_route_file($1) r`, [id])).rows[0].r
+  await answer('files/activity/1', 200, 'UEsDBA=='); expect(await file(A, one.id)).toEqual({ file: 'UEsDBA==' })
+  expect((await t.db.query<any>(`select auth, uri from extensions.calls order by n desc limit 1`)).rows[0]).toEqual({ auth: 'Bearer token-abc', uri: 'https://personal.connectapi.garmin.com/download-service/files/activity/1' })
+  const save = (who: string, id: string, r: string | null) => t.as(who, `select public.garmin_route_save($1, $2)`, [id, r])
+  for (const who of [B, 'anon']) { await expect(file(who, one.id)).rejects.toThrow(); await expect(save(who, one.id, '_p~iF')).rejects.toThrow() }
+  await expect(t.as(A, `update external_activities set route = 'abc' where id = $1`, [one.id])).rejects.toThrow(DENIED)
+  await expect(save(A, one.id, 'met spatie')).rejects.toThrow(); await expect(save(A, one.id, 'a'.repeat(20001))).rejects.toThrow(); await expect(save(A, one.id, null)).rejects.toThrow()
+  await save(A, one.id, '_p~iF~ps|U'); await sync(); const seen = await t.as(B, `select route, server_updated_at from external_activities where id = $1`, [one.id]); expect(seen.rows[0].route).toBe('_p~iF~ps|U'); expect(+seen.rows[0].server_updated_at).toBeGreaterThan(+one.server_updated_at)
+  // fouten: korte reden, nooit de sleutel; bij te druk een pauze
+  expect(await file(A, two.id)).toEqual({ error: 'unreachable' }); await answer('files/activity/2', 404, ''); expect(await file(A, two.id)).toEqual({ error: 'none' })
+  await answer('files/activity/2', 429, ''); expect(await file(A, two.id)).toEqual({ error: 'busy' }); await answer('files/activity/2', 200, 'UEsDBA=='); expect(await file(A, two.id)).toEqual({ error: 'busy' }); expect(await status()).toMatchObject({ error: 'busy' })
+})
+it('verwijderd bij Garmin: ook de route is weg', async () => {
+  await good([act(2, 'running', '2026-12-21 08:00:00'), act(1)]); await connect(); const two = (await rows())[1]; await t.as(A, `select public.garmin_route_save($1, '_p~iF')`, [two.id])
+  await answer('start=0&limit=20', 200, [act(1)]); await sync(); await answer('start=0&limit=20', 200, [act(1), act(3, 'running', '2026-12-22 08:00:00')]); await sync()
+  const left = (await t.db.query<any>(`select route, deleted_at from external_activities where id = $1`, [two.id])).rows[0]; if (left.deleted_at) expect(left.route).toBeNull(); expect(left.deleted_at).not.toBeNull()
+})

@@ -26,4 +26,6 @@ export type Photo = { id: string; workout_id: string; user_id: string; storage_p
 export type Outing = {
   id: string; user_id: string; sport: string; started_at: string; duration_s: number | null; distance_m: number | null
   elevation_m: number | null; avg_hr: number | null; max_hr: number | null; deleted_at: string | null; server_updated_at?: string
+  /** Lijn voor de kaart; null = nog niet opgehaald, leeg = geen route. */
+  route?: string | null
 }

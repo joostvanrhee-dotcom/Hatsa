@@ -38,6 +38,8 @@ const supabaseStub = `
     return query select a.status, a.content from extensions.answers a where r.uri like '%' || a.match || '%' limit 1;
     if not found then raise exception 'timeout met geheim %', (r.headers)[1].value; end if;
   end $$;
+  -- het echte antwoord is binair; hier staat het als base64 in de tabel
+  create function extensions.text_to_bytea(data text) returns bytea language sql as $$ select decode(data, 'base64') $$;
   alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
   alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
 `

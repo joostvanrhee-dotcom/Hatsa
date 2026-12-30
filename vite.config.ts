@@ -4,7 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 const csp = [
   "default-src 'self'", "script-src 'self'", "style-src 'self'", "font-src 'self'",
-  "img-src 'self' blob: data: https://*.supabase.co", "connect-src 'self' https://*.supabase.co",
+  "img-src 'self' blob: data: https://*.supabase.co https://tile.openstreetmap.org", "connect-src 'self' https://*.supabase.co",
   "worker-src 'self'", "manifest-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'self'",
 ].join('; ')
 

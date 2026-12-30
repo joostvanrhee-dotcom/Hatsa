@@ -264,3 +264,13 @@ dialog::backdrop { background: rgb(27 29 33 / 0.4); }
 .steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; }
 .steps a { color: var(--accent); font-weight: 600; }
 .activity .stats { flex-wrap: wrap; row-gap: 8px; }
+
+/* Kaartje bij een activiteit */
+.map { position: relative; border-radius: var(--radius-button); overflow: hidden; background: var(--tint); }
+.map > div { position: relative; aspect-ratio: 480 / 280; overflow: hidden; }
+.map img { position: absolute; max-width: none; filter: saturate(0.45); }
+.map svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--accent); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.map .casing { stroke: var(--surface); stroke-width: 8; }
+.map circle { fill: var(--accent); stroke: var(--surface); stroke-width: 3; }
+.map .start { fill: var(--surface); stroke: var(--accent); }
+.map small, .map a { position: absolute; right: 0; bottom: 0; padding: 2px 8px; font-size: 12px; background: var(--surface); color: var(--muted); border-top-left-radius: 8px; text-decoration: none; }

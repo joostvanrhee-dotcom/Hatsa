@@ -52,9 +52,12 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 - Streak en overzichten (`src/lib/overview.ts`): welke sporten meetellen staat alleen in `COUNTED_SPORTS`. Een lopende maand of jaar wordt vergeleken met hetzelfde deel van de vorige.
 - De regel "Tijd: ... bekend van ..." in Stats is op verzoek van Joost weg; niet terugzetten.
 - Garmin (`supabase/migrations/0003_garmin.sql`): officiële Garmin Connect Personal API. De database haalt elk kwartier op met pg_cron en de http-extensie, zonder aparte server.
-  Sleutel en token staan in Supabase Vault en zijn via geen enkele functie op te vragen. Er wordt geen naam, plaats of route bewaard. De sleutel verloopt na hooguit een jaar.
+  Sleutel en token staan in Supabase Vault en zijn via geen enkele functie op te vragen. Er wordt geen naam of plaatsnaam bewaard; de route wel, sinds migratie 0004. De sleutel verloopt na hooguit een jaar.
   Voorwaarden: sleutel alleen voor Joost, in een eigen app; nooit delen. Veldnamen (`activityId`, `startTimeGMT`, `activityType.typeKey`) staan niet in Garmins documentatie; bij `format` als fout daar beginnen.
 - `external_activities` heet in de app Outing. Hardlopen en fietsen tellen voor de streak, wandelen niet. Krachttraining uit Garmin blijft verborgen (`IN_GYM`), want die staat al in Hatsa!.
+- Route en kaartje (`0004_routes.sql`, `src/lib/route.ts`, `routes.ts`, `RouteMap.tsx`): keuze van Joost op 30-12-2026, zichtbaar voor hen allebei. De database haalt het originele bestand op, de telefoon van de
+  eigenaar leest de route eruit en bewaart een vereenvoudigde lijn. `route`: null = nog niet opgehaald, leeg = geen gps. Kaart van OpenStreetMap: bronvermelding en `referrerPolicy` op de tegels zijn verplicht, niets vooraf ophalen.
+  De kaartdienst ziet welk gebied wordt bekeken, nooit de route. Migratie 0004 moet Joost nog draaien; zonder die migratie werkt de rest gewoon.
 
 ## Ontwerp
 Uitzondering op de ene accentkleur, op verzoek van Joost: groen en oranje voor de stand van een oefening tijdens een training.
