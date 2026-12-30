@@ -9,7 +9,7 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 - Fase 2 (loggen) en de import: gebouwd en getest. Migratie 0002 is gedraaid op 30-12-2026; die dus nooit meer wijzigen.
 - Fase 3 stap 1 (statspagina: kracht, cardio, totalen): gebouwd. Stap 2 (streak, kalender, maand- en jaaroverzicht op `/overzicht`): gebouwd.
 - Handmatig invoeren (gewicht, hardlopen, fietsen) en export: vervallen, keuze van Joost op 30-12-2026. Niet bouwen.
-- Fase 4 (Garmin): gebouwd in migratie 0003 en scherm `/garmin`. Joost moet 0003 nog draaien en zijn sleutel plakken; de echte koppeling is nog niet bevestigd.
+- Fase 4 (Garmin): gebouwd in migratie 0003 en scherm `/garmin`. Migratie 0003 is gedraaid op 30-12-2026; die dus nooit meer wijzigen. Joost heeft gekoppeld; zijn sleutel verloopt eind december 2027.
 
 ## Techniek
 - Vite, React, TypeScript, HashRouter. Live: https://hatsa.pages.dev/
