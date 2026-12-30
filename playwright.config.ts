@@ -8,7 +8,7 @@ export default defineConfig({
   },
   webServer: {
     command: 'npx vite build --outDir dist-test && npx vite preview --outDir dist-test --port 4173 --strictPort',
-    url: 'http://localhost:4173/Hatsa/',
+    url: 'http://localhost:4173/',
     env: { VITE_SUPABASE_URL: 'https://test.supabase.co', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test' },
   },
 })

@@ -8,8 +8,11 @@ const csp = [
   "worker-src 'self'", "manifest-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'self'",
 ].join('; ')
 
+// Eigen adres (Cloudflare): '/'. GitHub Pages zet HATSA_BASE op '/Hatsa/'.
+const base = process.env.HATSA_BASE ?? '/'
+
 export default defineConfig({
-  base: '/Hatsa/',
+  base,
   build: { assetsInlineLimit: 0 }, // de CSP staat geen ingesloten lettertypen toe
   plugins: [
     react(),
@@ -21,11 +24,11 @@ export default defineConfig({
       registerType: 'prompt', // nooit ongevraagd herladen tijdens een training
       injectRegister: false,
       includeAssets: ['apple-touch-icon.png', 'favicon-32.png', 'icon.svg'],
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'], navigateFallback: '/Hatsa/index.html', cleanupOutdatedCaches: true },
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'], navigateFallback: `${base}index.html`, cleanupOutdatedCaches: true },
       manifest: {
-        id: '/Hatsa/', name: 'Hatsa!', short_name: 'Hatsa!', lang: 'nl',
+        id: base, name: 'Hatsa!', short_name: 'Hatsa!', lang: 'nl',
         description: 'Trainingen loggen en vooruitgang zien.',
-        start_url: '/Hatsa/', scope: '/Hatsa/', display: 'standalone', orientation: 'portrait',
+        start_url: base, scope: base, display: 'standalone', orientation: 'portrait',
         theme_color: '#F4F6F9', background_color: '#F4F6F9',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },

@@ -38,7 +38,7 @@ export const test = base.extend<{ world: World; app: Page }>({
 })
 
 export async function login(page: Page, email = 'anna@example.com') {
-  await page.goto('/Hatsa/')
+  await page.goto('/')
   await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Wachtwoord').fill('goed-wachtwoord')
   await page.getByRole('button', { name: 'Inloggen' }).click()

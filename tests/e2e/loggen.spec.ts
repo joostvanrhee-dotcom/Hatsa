@@ -26,7 +26,7 @@ test('zonder internet loggen en herladen: alles komt één keer aan', async ({ a
   await tab(app, 'Trainen'); await expect(btn(app, /^Core/)).toBeVisible()
   world.net.off = true; await context.setOffline(true); await btn(app, /^Core/).click()
   await val(app, 'seconden').fill('45'); await btn(app, 'Set 1 opslaan').click(); await expect(btn(app, /^Set 1, 45 sec/)).toBeVisible()
-  await app.goto('/Hatsa/'); await app.reload(); await btn(app, 'Core hervatten').click()
+  await app.goto('/'); await app.reload(); await btn(app, 'Core hervatten').click()
   await expect(btn(app, /^Set 1, 45 sec/)).toBeVisible(); await btn(app, 'Set 2 opslaan').click(); await expect(btn(app, /^Set 2, 45 sec/)).toBeVisible()
   await btn(app, 'Afronden').click(); await yes(app, 'Afronden'); await expect(app.getByText(/Bewaard op deze telefoon/)).toBeVisible()
   expect(await world.n('workouts')).toBe(0); world.net.off = false; await context.setOffline(false)
@@ -41,7 +41,7 @@ test('samen op één telefoon, en de ander ziet het in het eigen account', async
     if (kg) await val(app, 'kg').fill(kg)
     await btn(app, `Set ${i} opslaan`).click(); await app.waitForTimeout(550)
   }
-  await shot(app, 'samen'); await btn(app, 'Afronden').click(); await yes(app, 'Afronden'); await expect(app.getByRole('heading', { name: 'Bo' })).toBeVisible()
+  await shot(app, 'samen'); await btn(app, 'Afronden').click(); await yes(app, 'Afronden'); await expect(app.getByRole('heading', { name: 'Bo', exact: true })).toBeVisible()
   const rows = `workout_sets s join workout_exercises e on e.id = s.workout_exercise_id join workouts w on w.id = e.workout_id`
   await expect.poll(async () => [await world.n(rows, `w.user_id = '${A}' and weight_kg = 80`), await world.n(rows, `w.user_id = '${B}' and weight_kg = 45 and entered_by = '${A}'`)]).toEqual([2, 2])
   const c = await browser.newContext({ viewport: { width: 390, height: 844 } }); await world.attach(c); const bo = await c.newPage(); await login(bo, 'bo@example.com')

@@ -10,3 +10,4 @@ prive/
 *.csv
 WhatsApp*
 _chat.txt
+.wrangler/

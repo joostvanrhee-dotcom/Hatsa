@@ -7,13 +7,16 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 ## Stand
 - Fase 1 (basis): gebouwd, gekoppeld aan de echte Supabase (migratie 0001 gedraaid op 30-12-2026). Inloggen op de iPhones moet Joost nog bevestigen.
 - Fase 2 (loggen) en de import: gebouwd en getest. Migratie 0002 is gedraaid op 30-12-2026; die dus nooit meer wijzigen.
-- Voorbeeld van de stats staat nog in `src/voorbeeld` (`npm run dev`, dan `/Hatsa/voorbeeld.html`); weg zodra fase 3 er is.
+- Voorbeeld van de stats staat nog in `src/voorbeeld` (`npm run dev`, dan `/voorbeeld.html`); weg zodra fase 3 er is.
 - Fase 3 (inzicht, export), daarna fase 4 (Garmin, pas als Joost het zegt).
 
 ## Techniek
 - Vite, React, TypeScript, HashRouter. Live: https://joostvanrhee-dotcom.github.io/Hatsa/ (hoofdletter telt).
 - `npm test` (database en beveiliging, PGlite), `npm run test:e2e` (schermen, Chrome), `npm run build`. Node 22.12 of hoger.
-- Merge naar `main` publiceert automatisch (`site.yml`), alleen als alle tests slagen.
+- Op 30-12-2026 bleef GitHub Actions voor het hele account in de wachtrij hangen. Joost koos Cloudflare Pages: `npm run publiceren` test, bouwt en
+  zet online, vanaf deze computer (project `hatsa`, nog aan te maken). Code blijft op GitHub.
+- Het adres staat in `HATSA_BASE`: standaard `/`, voor GitHub Pages `/Hatsa/`.
+- Als Actions weer werkt: merge naar `main` publiceert automatisch (`site.yml`), alleen als alle tests slagen.
 - Migraties in `supabase/migrations`, oplopend genummerd. Joost plakt ze in de SQL Editor. Een gedraaide migratie
   nooit meer wijzigen; nooit bestaande sessies wissen. Nieuwe tabel: ook RLS, expliciete grants en `check-live.mjs` bijwerken.
 

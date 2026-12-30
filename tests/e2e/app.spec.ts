@@ -2,7 +2,7 @@ import { A, expect, login, test } from './fixtures'
 import { sessionFor } from '../fakeSupabase'
 
 test('fout wachtwoord geeft een duidelijke melding', async ({ app }) => {
-  await app.goto('/Hatsa/')
+  await app.goto('/')
   await app.getByLabel('E-mail').fill('anna@example.com')
   await app.getByLabel('Wachtwoord').fill('fout')
   await app.getByRole('button', { name: 'Inloggen' }).click()
