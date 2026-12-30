@@ -3,10 +3,10 @@ import { nl } from '../lib/progress'
 
 export type Datum = { date: Date; value: number; label: string }
 const W = 320, H = 150, L = 4, R = 10, T = 14, B = 8
-const day = (d: Date) => d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })
+const day = (d: Date) => d.toLocaleDateString('nl-NL', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'short', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) })
 
 /** Eén lijn, licht vlak eronder, punt op de laatste waarde. Raak de grafiek aan voor losse waarden. */
-export function LineChart({ data, unit, name }: { data: Datum[]; unit: string; name: string }) {
+export function LineChart({ data, unit, name, hint }: { data: Datum[]; unit: string; name: string; hint?: string }) {
   const [active, setActive] = useState<number | null>(null)
   if (data.length === 0) return <p className="muted">Nog geen gegevens in deze periode.</p>
   const values = data.map((d) => d.value)
@@ -38,7 +38,7 @@ export function LineChart({ data, unit, name }: { data: Datum[]; unit: string; n
         {active !== null && <line className="cross" x1={x(shown)} x2={x(shown)} y1={T} y2={H} />}
         <circle cx={x(shown)} cy={y(shown.value)} r="5" />
       </svg>
-      <div className="axis"><span>{day(data[0].date)}</span>{data.length > 1 && <span>{day(data[data.length - 1].date)}</span>}</div>
+      {data.length > 1 && <div className="axis"><span>{day(data[0].date)}</span>{hint && <span>{hint}</span>}<span>{day(data[data.length - 1].date)}</span></div>}
     </figure>
   )
 }

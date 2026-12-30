@@ -132,6 +132,10 @@ small { font-size: 14px; color: var(--muted); font-weight: 400; }
 .calendar .head { height: 24px; font-size: 14px; color: var(--muted); }
 .calendar .on { background: var(--accent); color: var(--surface); font-weight: 600; }
 
+section.card { scroll-margin-top: calc(12px + env(safe-area-inset-top)); }
+.list .better { color: var(--accent); font-weight: 600; }
+.list .row > small { text-align: right; }
+
 /* Loggen */
 .sets { display: grid; gap: 4px; }
 .set { width: 100%; min-height: 48px; padding: 0 4px; display: flex; align-items: center; gap: 14px; background: none; color: var(--muted); font-size: 17px; font-weight: 500; }

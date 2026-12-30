@@ -1,5 +1,5 @@
 import type { HatsaDb } from './db'
-import { nl } from './progress'
+import { heaviest, nl } from './progress'
 import type { Exercise, Kind, SetValues, Workout, WorkoutExercise, WorkoutSet } from './types'
 
 // ------------------------------------------------------------ rekenen (zonder database)
@@ -84,9 +84,7 @@ const total = (sets: SetValues[], f: (s: SetValues) => number) => sets.reduce((t
 export function summary(kind: Kind, sets: SetValues[]): string {
   if (sets.length === 1) return setText(kind, sets[0])
   if (isCardio(kind)) return `${sets.length} blokken, ${minutesText(total(sets, (s) => s.duration_s ?? 0))}`
-  // Hulpgewicht: minder kilo's is zwaarder
-  const w = (s: SetValues) => (kind === 'assisted_reps' ? -1 : 1) * (s.weight_kg ?? 0), size = (s: SetValues) => s.reps ?? s.duration_s ?? 0
-  const top = [...sets].sort((a, b) => w(b) - w(a) || size(b) - size(a))[0], text = setText(kind, top)
+  const text = setText(kind, heaviest(kind, sets))
   return `${sets.length} sets, ${sets.every((s) => setText(kind, s) === text) ? '' : 'tot '}${text}`
 }
 

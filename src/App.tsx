@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { Opening } from './components/Opening'
-import { Empty, Screen, TabBar } from './components/ui'
+import { TabBar } from './components/ui'
 import { AuthProvider, useAuth } from './lib/auth'
 import { StoreProvider } from './lib/store'
 import { Feed } from './screens/Feed'
@@ -11,6 +11,7 @@ import { Log } from './screens/Log'
 import { Login } from './screens/Login'
 import { Profile } from './screens/Profile'
 import { Done, SessionDetail } from './screens/Session'
+import { Stats } from './screens/Stats'
 import { TemplateEdit } from './screens/TemplateEdit'
 import { Train } from './screens/Train'
 
@@ -34,7 +35,7 @@ function Shell() {
         <Route path="/klaar/:id" element={<Done />} />
         <Route path="/sessie/:id" element={<SessionDetail />} />
         <Route path="/sjabloon/:id" element={<TemplateEdit />} />
-        <Route path="/stats" element={<Screen title="Stats"><Empty title="Volgt in fase 3">Je trainingen worden nu al bewaard, dus je vooruitgang telt straks vanaf de eerste keer mee.</Empty></Screen>} />
+        <Route path="/stats" element={<Stats />} />
         <Route path="/profiel" element={<Profile />} />
         <Route path="/importeren" element={<Import />} />
         <Route path="*" element={<Navigate to="/" replace />} />

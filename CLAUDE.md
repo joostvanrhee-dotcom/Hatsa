@@ -7,8 +7,7 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 ## Stand
 - Fase 1 (basis): gebouwd, gekoppeld aan de echte Supabase (migratie 0001 gedraaid op 30-12-2026). Inloggen op de iPhones moet Joost nog bevestigen.
 - Fase 2 (loggen) en de import: gebouwd en getest. Migratie 0002 is gedraaid op 30-12-2026; die dus nooit meer wijzigen.
-- Voorbeeld van de stats staat nog in `src/voorbeeld` (`npm run dev`, dan `/voorbeeld.html`); weg zodra fase 3 er is.
-- Fase 3 (inzicht, export), daarna fase 4 (Garmin, pas als Joost het zegt).
+- Fase 3 stap 1 (statspagina: kracht, cardio, totalen): gebouwd. Nog te doen: streak, kalender, maand- en jaaroverzicht; gewicht, hardlopen, fietsen; export, daarna fase 4 (Garmin, pas als Joost het zegt).
 
 ## Techniek
 - Vite, React, TypeScript, HashRouter. Live: https://hatsa.pages.dev/
@@ -41,6 +40,8 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 - Oude squats, RDL's en rows staan als totaal inclusief stang van 20 kg. Hip thrust is een machine, zonder stang.
 - Sets uit de import kunnen `reps` null hebben: onbekend, niet nul.
 - Schermtests draaien tegen `tests/fakeSupabase.ts`, een nagebootste server op de echte migraties.
+
+- Vooruitgang (`src/lib/progress.ts`) vergelijkt de eerste en laatste keer in de gekozen periode: gewicht, dan reps, dan volume. Eén keer telt niet mee.
 
 ## Ontwerp
 Rustig, zakelijk, licht. Kleuren en maten alleen in `src/styles.css`. Geen schaduwen, verlopen, emoji, badges of

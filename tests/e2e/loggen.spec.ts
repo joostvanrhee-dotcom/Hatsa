@@ -116,3 +116,27 @@ test('feed met echte variatie past op smal scherm', async ({ app }) => {
   await app.setViewportSize({ width: 320, height: 568 }); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320); await shot(app, 'feedsmal', true)
   expect(await app.evaluate(() => [...document.querySelectorAll('.activity')].every((c) => { const r = c.getBoundingClientRect().right - 19; return [...c.querySelectorAll('dd, dt, li *')].every((x) => x.getBoundingClientRect().right <= r) }))).toBe(true)
 })
+
+test('stats: vooruitgang, periode, soorten oefeningen, de ander en lege schermen', async ({ app }) => {
+  const day = (ago: number) => new Date(Date.now() - ago * 864e5).toISOString().slice(0, 10)
+  const ex = (slug: string, v: object, n = 3) => ({ slug, sets: Array(n).fill(v) }), walk = (m: number) => ex('incline-walking', { duration_s: m * 60, speed_kmh: 5, incline_pct: 10 }, 1)
+  const file = { format: 'hatsa-import', version: 1, source: 'stats', people: { Anna: [
+    { date: day(150), title: 'Legday', exercises: [ex('squat', { weight_kg: 30, reps: 10 })] },
+    { date: day(60), title: 'Legday', exercises: [ex('squat', { weight_kg: 40, reps: 10 }), ex('assisted-pull-up', { weight_kg: 32, reps: 8 }), ex('plank', { duration_s: 30 }), walk(20)] },
+    { date: day(40), title: 'Legday', exercises: [ex('squat', { weight_kg: 45, reps: 10 }), ex('walking-lunge', { weight_kg: 10 }, 1)] },
+    { date: day(10), title: 'Legday', minutes: 50, exercises: [ex('squat', { weight_kg: 50, reps: 8 }), ex('assisted-pull-up', { weight_kg: 27, reps: 8 }), ex('plank', { duration_s: 30 }), walk(30)] }] } }
+  await login(app); await tab(app, 'Stats'); await expect(app.getByText('Nog niets te zien')).toBeVisible()
+  await tab(app, 'Profiel'); await app.getByRole('link', { name: 'Oude trainingen importeren' }).click()
+  await app.getByLabel('Bestand kiezen').setInputFiles({ name: 'i.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) }); await btn(app, 'Anna').click(); await btn(app, '4 trainingen toevoegen').click(); await expect(app.getByText('4 trainingen toegevoegd.')).toBeVisible()
+  await tab(app, 'Stats'); await expect(app.getByText('Sterker in 2 van de 3 oefeningen')).toBeVisible(); await expect(app.getByText('10 kg zwaarder')).toBeVisible()
+  const power = app.getByRole('region', { name: 'Kracht' })
+  await expect(power.getByRole('img', { name: 'Squat, gewicht: van 40 naar 50 kg' })).toBeVisible(); await shot(app, 'stats', true)
+  await btn(app, 'Volume').click(); await expect(app.getByText('1.200 kg volume')).toBeVisible()
+  await btn(app, /^Assisted Pull-up/).click(); await expect(app.getByText('Lager is sterker')).toBeVisible(); await expect(power.getByText('5 kg minder hulp')).toBeVisible()
+  await btn(app, /^Walking Lunge/).click(); await expect(btn(app, 'Volume')).toHaveCount(0)
+  const cardio = app.getByRole('region', { name: 'Cardio' }); await expect(cardio.getByText('50 min en 4,2 km')).toBeVisible(); await expect(cardio.getByText('10 min langer')).toBeVisible()
+  await expect(app.getByText('Tijd: 50 min, bekend van 1 van de 3 trainingen')).toBeVisible(); await expect(app.getByText('De 3 maanden ervoor')).toBeVisible()
+  await btn(app, 'Alles').click(); await expect(btn(app, /^Squat/)).toContainText('20 kg zwaarder'); await btn(app, '4 weken').click(); await expect(app.getByText('Vanaf de tweede keer zie je hier je vooruitgang')).toBeVisible()
+  await app.setViewportSize({ width: 320, height: 568 }); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await btn(app, 'Bo').click(); await expect(app.getByText('Nog niets te zien')).toBeVisible()
+})
