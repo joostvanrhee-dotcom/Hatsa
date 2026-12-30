@@ -6,7 +6,7 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 
 ## Stand
 - Fase 1 (basis): gebouwd, gekoppeld aan de echte Supabase (migratie 0001 gedraaid op 30-12-2026). Inloggen op de iPhones moet Joost nog bevestigen.
-- Fase 2 (loggen): begin met feed, logscherm en stats met voorbeelddata tonen en Joosts reactie verwerken.
+- Fase 2 (loggen): ontwerpvoorbeelden van feed, logscherm en stats staan in `src/voorbeeld` (`npm run dev`, dan `/Hatsa/voorbeeld.html`; zit niet in de productiebuild). Wacht op Joosts reactie voordat de rest wordt gebouwd.
 - Fase 3 (inzicht, import, export), daarna fase 4 (Garmin, pas als Joost het zegt).
 
 ## Techniek
