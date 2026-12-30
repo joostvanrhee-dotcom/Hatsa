@@ -7,6 +7,8 @@ import { AuthProvider, useAuth } from './lib/auth'
 import { StoreProvider } from './lib/store'
 import { ExerciseEdit, Exercises } from './screens/Exercises'
 import { Overview } from './screens/Overview'
+import { Garmin } from './screens/Garmin'
+import { OutingDetail } from './screens/Outing'
 import { Feed } from './screens/Feed'
 import { Import } from './screens/Import'
 import { Log } from './screens/Log'
@@ -40,6 +42,8 @@ function Shell() {
         <Route path="/oefeningen" element={<Exercises />} />
         <Route path="/oefening/:id" element={<ExerciseEdit />} />
         <Route path="/overzicht" element={<Overview />} />
+        <Route path="/activiteit/:id" element={<OutingDetail />} />
+        <Route path="/garmin" element={<Garmin />} />
         <Route path="/stats" element={<Stats />} />
         <Route path="/profiel" element={<Profile />} />
         <Route path="/importeren" element={<Import />} />

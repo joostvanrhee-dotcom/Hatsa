@@ -11,6 +11,8 @@ const INCREMENTAL = ['workouts', 'workout_exercises', 'workout_sets'] as const
 const WHOLE = ['exercises', 'templates', 'template_exercises', 'joint_sessions', 'workout_photos'] as const
 // Bepaalt de server zelf
 const SERVER_ONLY = ['created_by', 'entered_by', 'updated_by', 'created_at', 'server_updated_at', '_dirty', '_rev']
+// Nooit '*': de ruwe gegevens zijn niet leesbaar vanuit de app
+const OUTING_COLUMNS = 'id, user_id, sport, started_at, duration_s, distance_m, elevation_m, avg_hr, max_hr, deleted_at, server_updated_at'
 const PAGE = 1000, BATCH = 200
 // Overlap bij het ophalen: opslagacties kunnen op de server net in een andere volgorde klaar zijn
 const OVERLAP_MS = 2 * 60_000
@@ -156,6 +158,8 @@ export class Sync {
     await Promise.all(WHOLE.map((t) => this.pullWhole(t)))
     // Volgorde: eerst sets, dan pas de training, zodat een training nooit half in beeld komt
     for (const t of ['workout_sets', 'workout_exercises', 'workouts'] as const) await this.pullNew(t)
+    // Los van de rest: een probleem met Garmin mag het loggen nooit tegenhouden
+    try { await this.pullNew('external_activities', OUTING_COLUMNS) } catch (e) { if (e instanceof Unreachable) throw e; console.warn('Activiteiten ophalen lukte niet', e) }
     await this.db.meta.put({ key: 'pulled', value: new Date().toISOString() })
   }
 
@@ -178,16 +182,16 @@ export class Sync {
     })
   }
 
-  private async pullNew(name: (typeof INCREMENTAL)[number]) {
+  private async pullNew(name: (typeof INCREMENTAL)[number] | 'external_activities', columns = '*') {
     const key = `cursor-${name}`, table = this.db.rows(name)
     const cursor = (await this.db.meta.get(key))?.value
     const since = cursor ? new Date(Date.parse(cursor) - OVERLAP_MS).toISOString() : '1970-01-01T00:00:00Z'
     let newest = cursor
     for (let from = 0; ; from += PAGE) {
-      const r = this.check(await this.client.from(name).select('*').gte('server_updated_at', since)
+      const r = this.check(await this.client.from(name).select(columns).gte('server_updated_at', since)
         .order('server_updated_at').order('id').range(from, from + PAGE - 1))
       if (r.error) throw new Error(r.error.message)
-      const rows = r.data as Row[]
+      const rows = r.data as unknown as Row[]
       await this.db.transaction('rw', table, async () => {
         const local = await table.bulkGet(rows.map((x) => x.id))
         await table.bulkPut(rows.filter((_, i) => !local[i]?._dirty)

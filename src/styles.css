@@ -260,3 +260,7 @@ dialog::backdrop { background: rgb(27 29 33 / 0.4); }
 .card.finished, .card.busy { box-shadow: inset 0 0 0 2px var(--state); }
 .state { justify-self: start; width: fit-content; margin: 6px 0; padding: 4px 10px; border-radius: 8px; font-size: 14px; }
 .finished .set svg { stroke: var(--done); }
+
+.steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; }
+.steps a { color: var(--accent); font-weight: 600; }
+.activity .stats { flex-wrap: wrap; row-gap: 8px; }

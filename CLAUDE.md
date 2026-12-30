@@ -7,7 +7,9 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 ## Stand
 - Fase 1 (basis): gebouwd, gekoppeld aan de echte Supabase (migratie 0001 gedraaid op 30-12-2026). Inloggen op de iPhones moet Joost nog bevestigen.
 - Fase 2 (loggen) en de import: gebouwd en getest. Migratie 0002 is gedraaid op 30-12-2026; die dus nooit meer wijzigen.
-- Fase 3 stap 1 (statspagina: kracht, cardio, totalen): gebouwd. Stap 2 (streak, kalender, maand- en jaaroverzicht op `/overzicht`): gebouwd. Nog te doen: stap 3 gewicht, hardlopen, fietsen; stap 4 export; daarna fase 4. Joost wil Garmin automatisch (onofficieel, via de server), maar eerst de app af.
+- Fase 3 stap 1 (statspagina: kracht, cardio, totalen): gebouwd. Stap 2 (streak, kalender, maand- en jaaroverzicht op `/overzicht`): gebouwd.
+- Handmatig invoeren (gewicht, hardlopen, fietsen) en export: vervallen, keuze van Joost op 30-12-2026. Niet bouwen.
+- Fase 4 (Garmin): gebouwd in migratie 0003 en scherm `/garmin`. Joost moet 0003 nog draaien en zijn sleutel plakken; de echte koppeling is nog niet bevestigd.
 
 ## Techniek
 - Vite, React, TypeScript, HashRouter. Live: https://hatsa.pages.dev/
@@ -49,6 +51,10 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 - Afvinken tijdens een training: groen is afgevinkt, oranje is begonnen. Staat alleen op de telefoon (`meta`, `klaar-<id>`), verdwijnt bij het afronden.
 - Streak en overzichten (`src/lib/overview.ts`): welke sporten meetellen staat alleen in `COUNTED_SPORTS`. Een lopende maand of jaar wordt vergeleken met hetzelfde deel van de vorige.
 - De regel "Tijd: ... bekend van ..." in Stats is op verzoek van Joost weg; niet terugzetten.
+- Garmin (`supabase/migrations/0003_garmin.sql`): officiële Garmin Connect Personal API. De database haalt elk kwartier op met pg_cron en de http-extensie, zonder aparte server.
+  Sleutel en token staan in Supabase Vault en zijn via geen enkele functie op te vragen. Er wordt geen naam, plaats of route bewaard. De sleutel verloopt na hooguit een jaar.
+  Voorwaarden: sleutel alleen voor Joost, in een eigen app; nooit delen. Veldnamen (`activityId`, `startTimeGMT`, `activityType.typeKey`) staan niet in Garmins documentatie; bij `format` als fout daar beginnen.
+- `external_activities` heet in de app Outing. Hardlopen en fietsen tellen voor de streak, wandelen niet. Krachttraining uit Garmin blijft verborgen (`IN_GYM`), want die staat al in Hatsa!.
 
 ## Ontwerp
 Uitzondering op de ene accentkleur, op verzoek van Joost: groen en oranje voor de stand van een oefening tijdens een training.

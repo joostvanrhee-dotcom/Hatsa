@@ -35,9 +35,9 @@ export function previous(period: string, by = -1) {
 }
 
 /** Trainingen in een maand of jaar, met de periode ervoor. Loopt de periode nog, dan telt van de vorige ook maar het deel tot dezelfde dag. */
-export function compare(list: FullWorkout[], period: string, today: string) {
+export function compare<T extends { started_at: string }>(list: T[], period: string, today: string) {
   const running = today.startsWith(period), before = previous(period), rest = today.slice(period.length)
-  const key = (w: FullWorkout) => dayKey(w.started_at)
+  const key = (w: T) => dayKey(w.started_at)
   return {
     running, before,
     now: list.filter((w) => key(w).startsWith(period)),
@@ -58,4 +58,4 @@ export const dateText = (key: string, o: Intl.DateTimeFormatOptions) =>
 
 export const time = (min: number) => (min < 59.5 ? `${nl(min, 0)} min` : `${Math.floor(Math.round(min) / 60)} u ${String(Math.round(min) % 60).padStart(2, '0')}`)
 export const mass = (kg: number) => (kg < 10_000 ? `${nl(kg, 0)} kg` : `${nl(kg / 1000)} ton`)
-export const count = (n: number) => `${n} ${n === 1 ? 'training' : 'trainingen'}`
+export const count = (n: number, outside = false) => `${n} ${outside ? (n === 1 ? 'activiteit' : 'activiteiten') : n === 1 ? 'training' : 'trainingen'}`

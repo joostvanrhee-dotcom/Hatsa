@@ -210,3 +210,28 @@ test('streak, kalender en maand- en jaaroverzicht', async ({ app }) => {
   await btn(app, 'November, 2 trainingen').click(); await expect(app.getByRole('heading', { name: 'November 2026' })).toBeVisible(); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   await btn(app, 'Bo').click(); await expect(app.getByText('Nog niets te zien')).toBeVisible()
 })
+
+test('garmin: koppelen, daarna staat alles in feed, stats, kalender en streak, ook bij de ander', async ({ app, world, browser }) => {
+  await app.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'))
+  const act = (id: number, typeKey: string, day: string, distance: number, duration: number) => ({ activityId: id, startTimeGMT: `${day} 08:00:00`, activityType: { typeKey }, duration, distance, elevationGain: 120, averageHR: 148, maxHR: 172 })
+  const page = [act(5, 'running', '2026-12-29', 5000, 1659), act(4, 'road_biking', '2026-12-22', 42195, 5400), act(3, 'walking', '2026-12-17', 3210, 2400), act(2, 'trail_running', '2026-12-16', 10000, 3600), act(1, 'strength_training', '2026-12-15', 0, 3600)]
+  const answer = (match: string, status: number, content: string) => world.db.query(`insert into extensions.answers values ($1, $2, $3) on conflict (match) do update set status = excluded.status, content = excluded.content`, [match, status, content])
+  await login(app); await tab(app, 'Profiel'); await app.getByRole('link', { name: 'Garmin' }).click(); await shot(app, 'garmin')
+  await answer('key/token', 401, ''); await app.getByLabel('Garmin-sleutel').fill('foute-sleutel'); await btn(app, 'Koppelen').click(); await expect(app.getByText(/accepteert deze sleutel niet/)).toBeVisible()
+  await answer('key/token', 200, 'tok'); await answer('limit=20', 200, JSON.stringify(page)); await btn(app, 'Koppelen').click(); await expect(app.getByRole('heading', { name: 'Gekoppeld' })).toBeVisible(); await expect(app.getByLabel('Garmin-sleutel')).toHaveCount(0)
+  await tab(app, 'Feed'); await expect(app.getByText('5:32 /km')).toBeVisible(); await expect(app.getByRole('link', { name: '3 weken op rij' })).toBeVisible(); await expect(app.locator('.activity')).toHaveCount(4); await shot(app, 'feedgarmin')
+  await app.setViewportSize({ width: 320, height: 568 }); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320); await app.setViewportSize({ width: 390, height: 844 })
+  await app.getByText('5:32 /km').click(); await expect(app.getByText('Gemiddelde hartslag')).toBeVisible(); await expect(app.getByText('Uit Garmin Connect')).toBeVisible()
+  await tab(app, 'Stats'); const run = app.getByRole('region', { name: 'Hardlopen' }); await expect(run.getByText('2 keer, 15 km')).toBeVisible(); await run.getByRole('button', { name: 'Tempo' }).click(); await expect(run.getByText('Lager is sneller')).toBeVisible(); await shot(app, 'statsgarmin', true)
+  await app.getByRole('link', { name: 'Kalender en overzicht' }).click(); await expect(app.getByText('4 activiteiten', { exact: true })).toBeVisible(); await expect(app.getByText('42,2 km')).toBeVisible(); await shot(app, 'maandgarmin', true)
+  await btn(app, '17 december, 1 activiteit').click(); await expect(app.getByRole('heading', { name: 'Wandelen' })).toBeVisible()
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 } }); await world.attach(c); const bo = await c.newPage(); await login(bo, 'bo@example.com'); await expect(bo.getByText('5:32 /km')).toBeVisible(); await expect(bo.locator('.streak')).toHaveCount(0)
+  await tab(bo, 'Profiel'); await bo.getByRole('link', { name: 'Garmin' }).click(); await expect(bo.getByLabel('Garmin-sleutel')).toBeVisible()
+  await tab(app, 'Profiel'); await app.getByRole('link', { name: 'Garmin' }).click(); await btn(app, 'Garmin ontkoppelen').click(); await yes(app, 'Ontkoppelen'); await expect(app.getByLabel('Garmin-sleutel')).toBeVisible(); await tab(app, 'Feed'); await expect(app.locator('.activity')).toHaveCount(4)
+})
+
+test('zonder de nieuwe database-update blijft alles gewoon werken', async ({ app, world }) => {
+  await world.db.exec(`drop function public.garmin_status(); alter table external_activities drop column deleted_at`)
+  await login(app); await start(app, /^Core/); await val(app, 'seconden').fill('30'); await btn(app, 'Set 1 opslaan').click(); await btn(app, 'Afronden').click(); await yes(app, 'Afronden'); await expect.poll(() => world.n('workouts', 'ended_at is not null')).toBe(1)
+  await tab(app, 'Profiel'); await expect(app.getByText('Verbonden met de database')).toBeVisible(); await app.getByRole('link', { name: 'Garmin' }).click(); await expect(app.getByText('De koppeling is nog niet klaar in de database.')).toBeVisible()
+})

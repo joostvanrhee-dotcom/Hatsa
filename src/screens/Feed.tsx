@@ -7,6 +7,8 @@ import { Empty, Screen } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { dayText, timeText, weekOf } from '../lib/dates'
 import { useNames, useStore } from '../lib/store'
+import { outings } from '../lib/outings'
+import { OutingCard } from './Outing'
 import { activeTimes, streak, streakText } from '../lib/overview'
 import { activeWorkout, finished, highlights, load, setsOf, summary, type FullWorkout } from '../lib/training'
 
@@ -40,7 +42,8 @@ export function Feed() {
     const filled = (await load(db, done.slice(0, limit + 10))).filter((w) => setsOf(w).length > 0)
     const seen = new Set<string>(), joint = new Set<string>()
     for (const w of done) if (w.joint_id) { if (seen.has(w.joint_id)) joint.add(w.joint_id); seen.add(w.joint_id) }
-    return { joint, mine: activeTimes(await finished(db, db.userId)), list: filled.slice(0, limit), more: filled.length > limit, active: await activeWorkout(db) }
+    const out = await outings(db), all = [...filled.map((w) => ({ at: w.started_at, w, a: null })), ...out.slice(-limit - 10).map((a) => ({ at: a.started_at, w: null, a }))].sort((x, y) => Date.parse(y.at) - Date.parse(x.at))
+    return { joint, mine: activeTimes(await finished(db, db.userId), out.filter((a) => a.user_id === db.userId)), list: all.slice(0, limit), more: all.length > limit, active: await activeWorkout(db) }
   }, [db, limit])
   if (!data) return <Screen title="Hatsa!">{null}</Screen>
   const week = weekOf(data.mine), row = streak(data.mine)
@@ -52,7 +55,7 @@ export function Feed() {
         <button className="primary" onClick={() => go(data.active ? `/training/${data.active.id}` : '/trainen')}>
           {data.active ? `${data.active.title || 'Training'} hervatten` : 'Training starten'}</button>
       </section>
-      {data.list.length ? data.list.map((w) => <Session key={w.id} w={w} together={!!w.joint_id && data.joint.has(w.joint_id)} />)
+      {data.list.length ? data.list.map(({ w, a }) => (w ? <Session key={w.id} w={w} together={!!w.joint_id && data.joint.has(w.joint_id)} /> : <OutingCard key={a!.id} a={a!} />))
         : <Empty title="Nog geen trainingen">Hier komen jullie trainingen, met de nieuwste bovenaan.</Empty>}
       {data.more && <button className="secondary" onClick={() => setLimit(limit + 20)}>Meer tonen</button>}
     </Screen>

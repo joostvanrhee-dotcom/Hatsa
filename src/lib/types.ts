@@ -22,3 +22,8 @@ export type WorkoutSet = Versioned & SetValues & {
   workout_exercise_id: string; position: number; logged_at: string; entered_by: string; updated_by: string
 }
 export type Photo = { id: string; workout_id: string; user_id: string; storage_path: string; width: number | null; height: number | null; created_at: string }
+/** Activiteit buiten de gym, nu alleen uit Garmin. De server beheert deze rijen. */
+export type Outing = {
+  id: string; user_id: string; sport: string; started_at: string; duration_s: number | null; distance_m: number | null
+  elevation_m: number | null; avg_hr: number | null; max_hr: number | null; deleted_at: string | null; server_updated_at?: string
+}

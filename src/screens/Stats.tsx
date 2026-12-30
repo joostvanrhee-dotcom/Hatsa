@@ -8,10 +8,11 @@ import { Empty, Screen } from '../components/ui'
 import { dayKey, daysBetween } from '../lib/dates'
 import { kindName } from '../lib/exercises'
 import { metricsFor, nl, progress, type Progress } from '../lib/progress'
+import { km, MAIN_SPORTS, minutes, outingMetrics, outings, sportName } from '../lib/outings'
 import { count, mass, time } from '../lib/overview'
 import { useStore } from '../lib/store'
 import { finished, incline, isCardio, setsOf, workoutVolume, type FullWorkout } from '../lib/training'
-import type { Exercise, SetValues } from '../lib/types'
+import type { Exercise, Outing, SetValues } from '../lib/types'
 
 const PERIODS = { '4 weken': 28, '3 maanden': 91, '1 jaar': 365, Alles: Infinity }
 type Period = keyof typeof PERIODS
@@ -53,17 +54,32 @@ function Exercises({ rows }: { rows: Row[] }) {
   )
 }
 
+/** Hardlopen, fietsen of wandelen: hoe vaak, hoe ver en het verloop. */
+function Outside({ sport, list }: { sport: string; list: Outing[] }) {
+  const [metric, setMetric] = useState(''), metrics = outingMetrics(sport).filter((m) => list.some((a) => m.value(a) !== null)), shown = metrics.find((m) => m.name === metric) ?? metrics[0]
+  const far = list.reduce((t, a) => t + km(a), 0), long = list.reduce((t, a) => t + minutes(a), 0)
+  return (
+    <section className="card" aria-label={sportName(sport)}>
+      <div><p className="muted">{sportName(sport)}</p><p className="headline">{list.length} keer{far > 0 ? `, ${nl(far)} km` : ''}</p>{long > 0 && <p className="muted">{time(long)} in totaal</p>}</div>
+      {metrics.length > 1 && <Segments label={`Grafiek van ${sportName(sport).toLowerCase()}`} options={metrics.map((m) => m.name)} value={shown.name} onChange={setMetric} />}
+      {shown && <LineChart key={shown.name} name={`${sportName(sport)}, ${shown.name.toLowerCase()}`} unit={shown.unit} hint={shown.hint}
+        data={list.flatMap((a) => { const value = shown.value(a); return value === null ? [] : [{ date: new Date(a.started_at), value, label: shown.label(value) }] })} />}
+    </section>
+  )
+}
+
 export function Stats() {
   const { db } = useStore()
   const [who, setWho] = useState(db.userId), [period, setPeriod] = useState<Period>('3 maanden')
-  const workouts = useLiveQuery(async () => ({ who, list: await finished(db, who) }), [db, who])
+  const workouts = useLiveQuery(async () => ({ who, list: await finished(db, who), out: await outings(db, who) }), [db, who])
 
   const head = <PersonSwitch value={who} onChange={setWho} />
   if (!workouts || workouts.who !== who) return <Screen title="Stats">{head}</Screen>
-  if (!workouts.list.length) return <Screen title="Stats">{head}<Empty title="Nog niets te zien">Na de eerste training verschijnt hier de vooruitgang.</Empty></Screen>
+  if (!workouts.list.length && !workouts.out.length) return <Screen title="Stats">{head}<Empty title="Nog niets te zien">Na de eerste training verschijnt hier de vooruitgang.</Empty></Screen>
 
   const span = PERIODS[period], today = dayKey(new Date()), ago = (w: FullWorkout) => daysBetween(dayKey(w.started_at), today)
   const now = workouts.list.filter((w) => ago(w) < span), before = workouts.list.filter((w) => ago(w) >= span && ago(w) < span * 2)
+  const out = workouts.out.filter((a) => daysBetween(dayKey(a.started_at), today) < span)
   const rows = rowsOf(now), strength = rows.filter((r) => !isCardio(r.exercise.kind)), cardio = rows.filter((r) => isCardio(r.exercise.kind))
   const known = strength.filter((r) => r.progress.state !== 'onbekend'), better = known.filter((r) => r.progress.state === 'beter').length
   const volume = (l: FullWorkout[]) => l.reduce((t, w) => t + workoutVolume(w), 0)
@@ -73,7 +89,7 @@ export function Stats() {
     <Screen title="Stats">
       {head}
       <Segments label="Periode" options={Object.keys(PERIODS) as Period[]} value={period} onChange={setPeriod} />
-      {!now.length && <Empty title="Geen trainingen in deze periode">Kies een langere periode om eerdere trainingen te zien.</Empty>}
+      {!now.length && !out.length && <Empty title="Geen trainingen in deze periode">Kies een langere periode om eerdere trainingen te zien.</Empty>}
 
       {strength.length > 0 && <section className="card" aria-label="Kracht">
         <div><p className="muted">Kracht</p><p className="headline">{!known.length ? 'Vanaf de tweede keer zie je hier je vooruitgang'
@@ -85,13 +101,15 @@ export function Stats() {
         <div><p className="muted">Cardio</p><p className="headline">{time(blocks.reduce((t, s) => t + (s.duration_s ?? 0), 0) / 60)}{km > 0 && ` en ${nl(km)} km`}</p></div>
         <Exercises key={who} rows={cardio} /></section>}
 
+      {MAIN_SPORTS.map((s) => { const list = out.filter((a) => a.sport === s); return list.length > 0 && <Outside key={`${who}${s}`} sport={s} list={list} /> })}
+
       {now.length > 0 && <section className="card" aria-label="Hoeveel">
         <h2>Hoeveel je deed</h2>
         <dl className="totals"><div><dt>Trainingen</dt><dd>{now.length}</dd></div><div><dt>Sets</dt><dd>{now.reduce((t, w) => t + setsOf(w).length, 0)}</dd></div>
           <div><dt>Volume</dt><dd>{mass(volume(now))}</dd></div></dl>
         {before.length > 0 && <p className="muted">{period === '1 jaar' ? 'Het jaar ervoor' : `De ${period} ervoor`}: {count(before.length)}, {mass(volume(before))} volume</p>}
-        <Link className="secondary button" to={`/overzicht?wie=${who}`}>Kalender en overzicht</Link>
       </section>}
+      <Link className="secondary button" to={`/overzicht?wie=${who}`}>Kalender en overzicht</Link>
     </Screen>
   )
 }

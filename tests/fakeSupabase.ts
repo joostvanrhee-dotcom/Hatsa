@@ -27,11 +27,17 @@ export class FakeSupabase {
     try { who = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).sub } catch { /* bezoeker */ }
     this.log.push(`${req.method} ${url.pathname}`)
     try {
-      return parts[0] === 'rest' ? await this.rest(req, url, parts[2], who) : await this.storage(req, parts.slice(3), who)
+      return parts[0] === 'rest' ? parts[2] === 'rpc' ? await this.rpc(parts[3], req, who) : await this.rest(req, url, parts[2], who) : await this.storage(req, parts.slice(3), who)
     } catch (e) {
       const err = e as { code?: string; message: string }
       return { status: err.code === '42501' ? 403 : err.code === '23505' ? 409 : 400, body: { code: err.code, message: err.message } }
     }
+  }
+
+  private async rpc(name: string, req: Req, who: string): Promise<Res> {
+    const args = Object.values(JSON.parse((typeof req.body === 'string' ? req.body : '') || '{}'))
+    const r = await this.as(who, `select to_json(public."${name.replace(/[^a-z_]/g, '')}"(${args.map((_, i) => `$${i + 1}`).join(',')})) j`, args)
+    return { status: 200, body: r.rows[0]?.j ?? null }
   }
 
   private async rest(req: Req, url: URL, table: string, who: string): Promise<Res> {

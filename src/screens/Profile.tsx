@@ -85,6 +85,7 @@ export function Profile() {
 
       <ProfilePhoto />
       <OpeningPhoto />
+      <Link className="secondary button" to="/garmin">Garmin</Link>
       <Link className="secondary button" to="/importeren">Oude trainingen importeren</Link>
 
       <p className="muted center" role="status">

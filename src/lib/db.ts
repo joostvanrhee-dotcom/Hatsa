@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
-import type { Exercise, JointSession, Local, Photo, Template, TemplateExercise, Workout, WorkoutExercise, WorkoutSet } from './types'
+import type { Exercise, JointSession, Local, Outing, Photo, Template, TemplateExercise, Workout, WorkoutExercise, WorkoutSet } from './types'
 
-export type SyncTable = 'exercises' | 'templates' | 'template_exercises' | 'joint_sessions' | 'workouts' | 'workout_exercises' | 'workout_sets' | 'workout_photos'
+export type SyncTable = 'exercises' | 'templates' | 'template_exercises' | 'joint_sessions' | 'workouts' | 'workout_exercises' | 'workout_sets' | 'workout_photos' | 'external_activities'
 export type Row = Local & { id: string; client_updated_at?: string } & Record<string, unknown>
 
 /** De database op de telefoon. Eén per account, zodat accounts nooit door elkaar lopen. */
@@ -14,6 +14,7 @@ export class HatsaDb extends Dexie {
   workout_exercises!: EntityTable<WorkoutExercise & Local, 'id'>
   workout_sets!: EntityTable<WorkoutSet & Local, 'id'>
   workout_photos!: EntityTable<Photo & Local, 'id'>
+  external_activities!: EntityTable<Outing & Local, 'id'>
   /** Foto's op opslagpad: nog te versturen én al opgehaald. */
   blobs!: Table<{ path: string; blob: Blob }, string>
   /** Verwijderingen die nog naar de server moeten. */
@@ -28,6 +29,7 @@ export class HatsaDb extends Dexie {
       workout_exercises: 'id, workout_id, exercise_id, _dirty', workout_sets: 'id, workout_exercise_id, _dirty',
       workout_photos: 'id, workout_id, _dirty', blobs: 'path', tombstones: 'id', meta: 'key',
     })
+    this.version(2).stores({ external_activities: 'id, user_id, started_at' })
   }
 
   rows(name: SyncTable) { return this.table<Row, string>(name) }
