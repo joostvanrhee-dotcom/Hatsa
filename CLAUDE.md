@@ -71,7 +71,7 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
   eigenaar leest de route eruit en bewaart een vereenvoudigde lijn. `route`: null = nog niet opgehaald, leeg = geen gps. Kaart van OpenStreetMap: bronvermelding en `referrerPolicy` op de tegels zijn verplicht, niets vooraf ophalen.
   De kaartdienst ziet welk gebied wordt bekeken, nooit de route. Migratie 0004 is gedraaid op 30-12-2026; die dus nooit meer wijzigen. Joost ziet de kaartjes met zijn echte routes.
 - Tempo per kilometer (`0005_kilometers.sql`, `readFit` en `splitsOf` in `src/lib/route.ts`): alleen bij hardlopen, uit hetzelfde bestand als de route. `splits`: null = nog niet uitgerekend, [] = niet bekend.
-  Tijd is zonder pauzes, net als bij Garmin. Vergeleken met echte horlogebestanden: hooguit een seconde verschil. Migratie 0005 moet Joost nog draaien; zonder die migratie werkt de rest gewoon.
+  Tijd is zonder pauzes, net als bij Garmin. Vergeleken met echte horlogebestanden: hooguit een seconde verschil. Migratie 0005 is gedraaid op 31-12-2026; die dus nooit meer wijzigen.
 
 ## Ontwerp
 Uitzondering op de ene accentkleur, op verzoek van Joost: groen en oranje voor de stand van een oefening tijdens een training.
