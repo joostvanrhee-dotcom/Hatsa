@@ -54,7 +54,7 @@ describe('accounts', () => {
 describe('bezoeker zonder login', () => {
   it('kan geen enkele tabel lezen of beschrijven', async () => {
     const tables = (await t.db.query<{ tablename: string }>(`select tablename from pg_tables where schemaname = 'public'`)).rows
-    expect(tables.length).toBe(13)
+    expect(tables.length).toBe(14)
     for (const { tablename } of tables) {
       await expect(t.as('anon', `select 1 from ${tablename}`), tablename).rejects.toThrow(DENIED)
       await expect(t.as('anon', `delete from ${tablename}`), tablename).rejects.toThrow(DENIED)

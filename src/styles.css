@@ -331,3 +331,6 @@ body:has(.ticker) { --ticker: 44px; }
 /* Ongesteld, bij de vorige keer */
 .then { font-size: 15px; font-weight: 600; color: var(--accent); }
 .switch { gap: 14px; }
+
+/* Bericht in Meldingen: altijd de hele tekst */
+.row .whole { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); font-weight: 400; }

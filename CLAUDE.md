@@ -77,8 +77,10 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 - Telefoonmeldingen (`0007_meldingen.sql`, `functions/api/push.ts`, `public/push-sw.js`, `src/lib/push.ts`, `components/PushCard.tsx`): op verzoek van Joost. Herinnering na een aantal dagen zonder training, en reacties van de ander.
   Elke minuut kijkt de database (pg_cron, `private.push_tick`) wat er klaarstaat en vraagt de functie op Cloudflare het te versleutelen en te versturen. Die functie bewaart niets. `functions/` gaat mee met elke publicatie.
   De sleutel maakt het systeem zelf; de geheime helft staat alleen in Supabase Vault. Raakt die kwijt, dan moet iedereen meldingen opnieuw aanzetten. Zelfde telregels als de streak: `push_remind` aanpassen als `COUNTED_SPORTS` verandert.
-  Op de iPhone alleen vanaf het beginscherm (iOS 16.4 of nieuwer). Handtekening gecontroleerd bij Apple zelf. Migratie 0007 is gedraaid op 31-12-2026; die dus nooit meer wijzigen. Nog te bevestigen: komt een proefmelding aan op de iPhones?
+  Op de iPhone alleen vanaf het beginscherm (iOS 16.4 of nieuwer). Handtekening gecontroleerd bij Apple zelf. Migratie 0007 is gedraaid op 31-12-2026; die dus nooit meer wijzigen. Op 31-12-2026 kwam de eerste melding aan op een iPhone.
 - Zondagavondmelding (`0009_zondag.sql`): elke zondag 22.00 uur naar iedereen met meldingen aan, los van de andere schakelaars. Tekst en hoofdletters zijn van Joost, niet aanpassen. Migratie 0009 moet Joost nog draaien.
+- Berichten (`0010_berichten.sql`, tabel `notices`): herinneringen, de zondagmelding en persoonlijke berichten staan ook volledig in Meldingen. Ieder leest alleen de eigen; alleen de server schrijft.
+  Een persoonlijk bericht naar allebei verstuurt Joost via de SQL Editor met `select private.notice_all('message', 'titel', 'tekst', '/meldingen')`. Zulke teksten nooit in de repository. Migratie 0010 moet Joost nog draaien, na 0009.
 - Ongesteld (`0008_ongesteld.sql`, `src/lib/period.ts`): vinkje bij de eigen training, te zien bij "Vorige keer". Gevoelig: een eigen tabel die alleen de persoon zelf kan lezen, dus nooit tonen aan de ander of in feed, reacties of meldingen.
   Zichtbaar na aanzetten in Profiel (keuze staat per telefoon in `meta`). Log je samen op de telefoon van de ander, dan is het daar niet te zien. Migratie 0008 is gedraaid op 31-12-2026; die dus nooit meer wijzigen.
 

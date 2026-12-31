@@ -392,3 +392,12 @@ test('ongesteld aanvinken: volgende keer te zien bij de oefening, en nooit voor 
   await bo.getByRole('link', { name: /Legday/ }).click(); await expect(bo.getByRole('heading', { name: 'Squat' })).toBeVisible(); await expect(bo.getByText(/ongesteld/i)).toHaveCount(0)
   expect(await bo.evaluate(async () => { const name = (await indexedDB.databases()).find((d) => d.name!.startsWith('hatsa-'))!.name!; return new Promise((ok) => { const r = indexedDB.open(name); r.onsuccess = () => { const q = r.result.transaction('period_marks').objectStore('period_marks').count(); q.onsuccess = () => { r.result.close(); ok(q.result) } } }) })).toBe(0)
 })
+
+test('bericht: hele tekst in Meldingen, stip tot je het scherm opent', async ({ app, world }) => {
+  const long = 'Dit is een lang bericht dat op het vergrendelscherm niet helemaal past. '.repeat(4).trim()
+  await world.db.query(`select private.notice_all('message', 'Een lief bericht', $1, '/meldingen')`, [long]); await world.db.query(`select private.notice_all('week', 'NIEUWE WEEK, TOEV TOEV TOEV', 'DIE SCHIJVEN DOOR HET DAK HEEN', '/trainen')`)
+  await login(app); const dot = app.getByRole('navigation').getByRole('img', { name: 'Nieuw' }), main = app.getByRole('main'); await expect(dot).toBeVisible(); await tab(app, 'Meldingen'); await expect(main.getByText(long)).toBeVisible(); await expect(dot).toHaveCount(0); await expect(main.getByRole('img', { name: 'Nieuw' })).toHaveCount(2)
+  const text = main.getByText(long); expect(await text.evaluate((e) => e.scrollHeight <= e.clientHeight + 1)).toBe(true); await app.waitForTimeout(500); await shot(app, 'bericht'); await expect(main.getByRole('link')).toHaveCount(1)
+  await app.setViewportSize({ width: 320, height: 568 }); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await main.getByRole('link', { name: /NIEUWE WEEK/ }).click(); await expect(app.getByRole('heading', { name: 'Trainen' })).toBeVisible(); await tab(app, 'Meldingen'); await expect(main.getByText(long)).toBeVisible(); await expect(main.getByRole('img', { name: 'Nieuw' })).toHaveCount(0)
+})

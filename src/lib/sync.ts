@@ -169,8 +169,8 @@ export class Sync {
         try { await this.pullNew('external_activities', OUTING_COLUMNS + extra); break } catch (e) { if (e instanceof Unreachable || !extra) throw e }
       }
     } catch (e) { if (e instanceof Unreachable) throw e; console.warn('Activiteiten ophalen lukte niet', e) }
-    // Latere onderdelen staan pas aan als hun tabel er is (migratie 0006 en 0008)
-    for (const [name, key] of [['comments', READY], ['period_marks', PERIOD_READY]] as const) try {
+    // Latere onderdelen staan pas aan als hun tabel er is (migratie 0006, 0008 en 0010)
+    for (const [name, key] of [['comments', READY], ['period_marks', PERIOD_READY], ['notices', 'berichten-klaar']] as const) try {
       await this.pullNew(name)
       if (!(await this.db.meta.get(key))) await this.db.meta.put({ key, value: '1' })
     } catch (e) { if (e instanceof Unreachable) throw e; console.warn(`Ophalen lukte niet: ${name}`, e) }
@@ -196,7 +196,7 @@ export class Sync {
     })
   }
 
-  private async pullNew(name: (typeof INCREMENTAL)[number] | 'external_activities' | 'comments' | 'period_marks', columns = '*') {
+  private async pullNew(name: (typeof INCREMENTAL)[number] | 'external_activities' | 'comments' | 'period_marks' | 'notices', columns = '*') {
     const key = `cursor-${name}`, table = this.db.rows(name)
     const cursor = (await this.db.meta.get(key))?.value
     const since = cursor ? new Date(Date.parse(cursor) - OVERLAP_MS).toISOString() : '1970-01-01T00:00:00Z'
