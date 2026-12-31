@@ -33,3 +33,5 @@ export type Outing = {
 }
 /** Reactie onder een training of een activiteit: precies één van de twee is ingevuld. */
 export type Comment = Versioned & { user_id: string; workout_id: string | null; activity_id: string | null; body: string; written_at: string }
+/** Ongesteld tijdens deze training; id is die van de training. Alleen de persoon zelf krijgt deze rijen. */
+export type PeriodMark = { id: string; user_id: string; active: boolean; client_updated_at: string; server_updated_at?: string }

@@ -7,6 +7,7 @@ import { PhotoCard } from '../components/Photos'
 import { Back, Confirm, Screen } from '../components/ui'
 import { nl } from '../lib/progress'
 import { Switch } from '../components/Segments'
+import { marked, markedThen, setMark, tracking } from '../lib/period'
 import { useNames, useStore } from '../lib/store'
 import {
   addExercise, complete, discard, fieldsFor, finish, incline, isCardio, load, moveExercise, previousSets, remove, saveSet, setText, setWord,
@@ -19,7 +20,7 @@ const DEFAULT_SETS = 3
 const planned = (item: FullExercise, before: WorkoutSet[], ended: boolean) =>
   ended || item.skipped ? 0 : before.length || (isCardio(item.exercise.kind) ? 1 : DEFAULT_SETS)
 
-type Data = { workouts: FullWorkout[]; previous: Map<string, WorkoutSet[]>; ticked: Set<string> }
+type Data = { workouts: FullWorkout[]; previous: Map<string, WorkoutSet[]>; ticked: Set<string>; period: { on: boolean; then: Set<string> } | null }
 /** Afgevinkte oefeningen van de lopende training. Alleen op deze telefoon; na het afronden niet meer nodig. */
 const tickKey = (id: string) => `klaar-${id}`
 
@@ -40,13 +41,16 @@ export function Log() {
     const workouts = (await load(db, rows)).sort((a, b) => Number(b.user_id === db.userId) - Number(a.user_id === db.userId))
     const previous = new Map(await Promise.all(workouts.flatMap((w) => w.items.map(async (i) => [i.id, await previousSets(db, w, i.exercise_id)] as const))))
     const ids = workouts.flatMap((w) => w.items.map((i) => i.id)), ticks = await db.meta.bulkGet(ids.map(tickKey))
-    return { workouts, previous, ticked: new Set(ids.filter((_, n) => ticks[n])) }
+    // Ongesteld: alleen bij jezelf, en alleen als je het bijhoudt
+    const own = workouts.find((w) => w.user_id === db.userId), track = own && (await tracking(db)), then = new Set<string>()
+    if (own && track) for (const i of own.items) if (await markedThen(db, previous.get(i.id) ?? [])) then.add(i.id)
+    return { workouts, previous, ticked: new Set(ids.filter((_, n) => ticks[n])), period: own && track ? { on: await marked(db, own.id), then } : null }
   }, [db, id])
 
   if (data === undefined) return null
   if (data === null) return <Screen title="Niet gevonden" right={<Back to="/" />}><p className="muted">Deze training bestaat niet meer.</p></Screen>
 
-  const { workouts, previous, ticked } = data
+  const { workouts, previous, ticked, period } = data
   const mine = workouts.find((w) => w.user_id === who) ?? workouts[0], other = workouts.find((w) => w !== mine)
   const ended = mine.ended_at !== null
   const done = (i: FullExercise) => !ended && i.sets.length > 0 && ticked.has(i.id)
@@ -96,7 +100,7 @@ export function Log() {
       {workouts.length > 1 && <Switch label="Wie" options={workouts.map((w) => [w.user_id, name(w.user_id)] as const)} value={mine.user_id} onChange={(id) => { if (item) setAt(item.position); setWho(id) }} />}
 
       {item ? <ExerciseCard key={item.id} item={item} before={previous.get(item.id) ?? []} count={done(item) ? 0 : planned(item, previous.get(item.id) ?? [], ended)} onSaved={saved}
-        state={state(item)} onTick={ended ? null : tick} onUntick={() => db.meta.delete(tickKey(item.id))}
+        periodThen={!!period?.then.has(item.id)} state={state(item)} onTick={ended ? null : tick} onUntick={() => db.meta.delete(tickKey(item.id))}
         next={following ? { label: `Verder met ${following.exercise.name}`, go: () => open(following) } : ended ? null : { label: 'Training afronden', go: wrapUp }}
         menu={{
           up: mine.items.indexOf(item) > 0 ? () => { setAt({ id: item.id, position: mine.items[mine.items.indexOf(item) - 1].position }); void moveExercise(db, workouts, item, -1) } : null,
@@ -114,6 +118,8 @@ export function Log() {
         <button key={i.id} className={`row ${state(i)}`} onClick={() => open(i)}><span className="grow">{i.exercise.name}</span>
           <small>{i.skipped && !i.sets.length ? 'Overgeslagen' : ended ? `${i.sets.length} sets` : done(i) ? 'Klaar' : i.sets.length ? `Bezig, ${i.sets.length} van ${Math.max(i.sets.length, planned(i, previous.get(i.id) ?? [], ended))}` : `${i.sets.length} van ${planned(i, previous.get(i.id) ?? [], ended)}`}</small></button>))}</section>}
       <button className="secondary" onClick={() => setPicking('add')}>Oefening toevoegen</button>
+      {period && mine.user_id === db.userId && <label className="card switch"><span className="grow">Ongesteld<small>Alleen jij ziet dit</small></span>
+        <input type="checkbox" role="switch" checked={period.on} onChange={(e) => void setMark(db, mine.id, e.target.checked)} /></label>}
       <PhotoCard workoutId={(workouts.find((w) => w.user_id === db.userId) ?? mine).id} edit />
       {ended ? <Details key={mine.id} w={mine} /> : <button className="text" onClick={() => setAsk('discard')}>Training weggooien</button>}
 
@@ -132,8 +138,8 @@ export function Log() {
 }
 
 type Menu = Record<'up' | 'down' | 'swap' | 'skip' | 'kind' | 'drop', (() => void) | null>
-function ExerciseCard({ item, before, count, next, menu, state, onSaved, onTick, onUntick }: {
-  item: FullExercise; before: WorkoutSet[]; count: number; next: { label: string; go: () => void } | null; menu: Menu; onSaved: (isNew: boolean) => void
+function ExerciseCard({ item, periodThen, before, count, next, menu, state, onSaved, onTick, onUntick }: {
+  item: FullExercise; periodThen: boolean; before: WorkoutSet[]; count: number; next: { label: string; go: () => void } | null; menu: Menu; onSaved: (isNew: boolean) => void
   state: string; onTick: (() => void) | null; onUntick: () => Promise<void>
 }) {
   const { db } = useStore(), name = useNames(), { exercise: e, sets } = item, word = setWord(e.kind)
@@ -165,7 +171,8 @@ function ExerciseCard({ item, before, count, next, menu, state, onSaved, onTick,
     <section className={`card ${state}`}>
       <div><h2>{e.name}</h2>{state && <p className="state">{state === 'finished' ? 'Klaar' : 'Bezig, nog niet afgevinkt'}</p>}
         <p className="muted">{item.skipped ? 'Overgeslagen' : before.length ? `Vorige keer ${before.map((s) => setText(e.kind, s)).join(', ')}` : 'Eerste keer'}
-          {e.per_dumbbell && '. Gewicht per dumbbell'}</p></div>
+          {e.per_dumbbell && '. Gewicht per dumbbell'}</p>
+        {periodThen && <p className="then">Toen was je ongesteld</p>}</div>
       <ol className="sets">
         {sets.map((s, i) => s.id === editing ? form : (
           <li key={s.id}><button className="set done" onClick={() => setEditing(s.id)} aria-label={`${word} ${i + 1}, ${setText(e.kind, s)}, gelogd, tik om te wijzigen`}>

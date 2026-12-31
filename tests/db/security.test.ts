@@ -54,7 +54,7 @@ describe('accounts', () => {
 describe('bezoeker zonder login', () => {
   it('kan geen enkele tabel lezen of beschrijven', async () => {
     const tables = (await t.db.query<{ tablename: string }>(`select tablename from pg_tables where schemaname = 'public'`)).rows
-    expect(tables.length).toBe(12)
+    expect(tables.length).toBe(13)
     for (const { tablename } of tables) {
       await expect(t.as('anon', `select 1 from ${tablename}`), tablename).rejects.toThrow(DENIED)
       await expect(t.as('anon', `delete from ${tablename}`), tablename).rejects.toThrow(DENIED)
@@ -197,4 +197,17 @@ it('reacties: allebei lezen, alleen eigen reacties schrijven en wissen', async (
   expect((await t.db.query<any>(`select body, deleted_at from comments`)).rows).toEqual([{ body: 'Lekker bezig', deleted_at: null }]); await expect(t.as(A, `delete from comments`)).rejects.toThrow(DENIED)
   await t.as(A, `update comments set deleted_at = now()`); await t.as(A, `update comments set deleted_at = null, body = 'terug'`)
   const [row] = (await t.db.query<any>(`select body, deleted_at from comments`)).rows; expect(row.body).toBe(''); expect(row.deleted_at).not.toBeNull()
+})
+
+it('ongesteld: alleen zelf te lezen en te schrijven, ook niet door de ander bij een gezamenlijke training', async () => {
+  const [w, x, j, wa, wb] = [uid(), uid(), uid(), uid(), uid()]
+  for (const [id, who] of [[w, B], [x, A]]) await t.as(who, `insert into workouts (id, user_id, started_at) values ($1, $2, now())`, [id, who])
+  await t.as(A, `insert into joint_sessions (id, created_by, partner_id) values ($1, $2, $3)`, [j, A, B]); await t.as(A, `insert into workouts (id, user_id, joint_id, started_at) values ($1, $2, $4, now()), ($3, $5, $4, now())`, [wa, A, wb, j, B])
+  const mark = (who: string, id: string, user: string) => t.as(who, `insert into period_marks (id, user_id, active) values ($1, $2, true)`, [id, user])
+  await mark(B, w, B); await mark(B, wb, B)
+  for (const [who, id, user] of [[A, x, B], [A, wb, A], [A, wb, B], [B, x, B], ['anon', w, B]]) await expect(mark(who, id, user)).rejects.toThrow()
+  expect((await t.as(A, `select * from period_marks`)).rows).toEqual([]); expect((await t.as(B, `select id from period_marks`)).rows).toHaveLength(2); await expect(t.as('anon', `select * from period_marks`)).rejects.toThrow(DENIED)
+  await t.as(A, `update period_marks set active = false`); expect((await t.db.query<any>(`select count(*)::int n from period_marks where active`)).rows[0].n).toBe(2)
+  await t.as(B, `update period_marks set active = false, client_updated_at = now() - interval '1 day' where id = $1`, [w]); await expect(t.as(B, `delete from period_marks`)).rejects.toThrow(DENIED)
+  expect((await t.db.query<any>(`select active from period_marks where id = $1`, [w])).rows[0].active).toBe(true) // een oude wijziging wint nooit
 })

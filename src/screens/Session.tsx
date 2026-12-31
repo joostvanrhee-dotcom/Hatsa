@@ -5,6 +5,7 @@ import { Comments } from '../components/Comments'
 import { PhotoCard } from '../components/Photos'
 import { Back, Confirm, Screen } from '../components/ui'
 import { dayText } from '../lib/dates'
+import { marked, tracking } from '../lib/period'
 import { nl } from '../lib/progress'
 import { useNames, useStore, useSync } from '../lib/store'
 import { durationText, incline, load, remove, setText, setsOf, workoutVolume, type FullWorkout } from '../lib/training'
@@ -18,13 +19,14 @@ export function Totals({ w }: { w: FullWorkout }) {
 export function SessionDetail() {
   const { id = '' } = useParams(), { db } = useStore(), name = useNames(), go = useNavigate(), [ask, setAsk] = useState(false), from = (useLocation().state as { from?: string } | null)?.from ?? '/'
   const w = useLiveQuery(async () => { const x = await db.workouts.get(id); return x && !x.deleted_at ? (await load(db, [x]))[0] : null }, [db, id])
+  const period = useLiveQuery(async () => !!(await tracking(db)) && marked(db, id), [db, id])
   if (w === undefined) return null
   if (w === null) return <Screen title="Niet gevonden" right={<Back to="/" />}><p className="muted">Deze training bestaat niet meer.</p></Screen>
   const own = w.user_id === db.userId, by = new Set(setsOf(w).map((s) => s.entered_by).filter((x) => x !== w.user_id))
   return (
     <Screen title={w.title || 'Training'} right={<Back to={from} />}>
       <section className="card"><p className="muted">{name(w.user_id)}, {dayText(w.started_at)}</p><Totals w={w} />
-        {by.size > 0 && <p className="muted">Ingevoerd door {[...by].map(name).join(' en ')}</p>}{w.notes && <p className="notes">{w.notes}</p>}</section>
+        {by.size > 0 && <p className="muted">Ingevoerd door {[...by].map(name).join(' en ')}</p>}{own && period && <p className="then">Je was ongesteld</p>}{w.notes && <p className="notes">{w.notes}</p>}</section>
       <PhotoCard workoutId={w.id} edit={false} />
       {w.items.filter((i) => i.sets.length).map((i) => (
         <section key={i.id} className="card"><h2>{i.exercise.name}</h2><ol className="plain">{i.sets.map((s, k) => (
