@@ -120,9 +120,10 @@ small { font-size: 14px; color: var(--muted); font-weight: 400; }
 .week .now { color: var(--text); font-weight: 650; }
 .week .now:not(.done) i { background: none; border: 2px solid var(--accent); }
 
-.segments { display: flex; background: var(--tint); border-radius: var(--radius-button); padding: 3px; }
-.segments button { flex: 1; min-height: 44px; border-radius: 10px; background: none; color: var(--muted); font-size: 15px; padding: 0 4px; }
-.segments [aria-pressed='true'] { background: var(--surface); color: var(--accent); }
+.segments { position: relative; display: flex; background: var(--tint); border-radius: var(--radius-button); padding: 3px; }
+.segments button { position: relative; flex: 1; min-height: 44px; border-radius: 10px; background: none; color: var(--muted); font-size: 15px; padding: 0 4px; }
+.segments [aria-pressed='true'] { color: var(--accent); }
+.segments i { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 10px; background: var(--surface); }
 
 .chart { display: grid; gap: 8px; }
 .chart figcaption, .axis { display: flex; justify-content: space-between; align-items: baseline; }
@@ -309,7 +310,11 @@ body:has(.ticker) { --ticker: 44px; }
   [data-move='verder'] .screen { animation: verder 0.26s cubic-bezier(0.2, 0.7, 0.2, 1); }
   [data-move='terug'] .screen { animation: terug 0.26s cubic-bezier(0.2, 0.7, 0.2, 1); }
   .draw { animation: teken 0.35s ease-out; }
+  .segments i { transition: transform 0.28s cubic-bezier(0.3, 0.7, 0.2, 1), width 0.28s cubic-bezier(0.3, 0.7, 0.2, 1); }
+  .segments button { transition: color 0.2s; }
+  .screen > .segments ~ * { animation: verschijn 0.25s ease-out; }
 }
 @keyframes verder { from { transform: translateX(32px); opacity: 0; } }
 @keyframes terug { from { transform: translateX(-32px); opacity: 0; } }
+@keyframes verschijn { from { opacity: 0; } }
 @keyframes teken { from { stroke-dasharray: 1 2; stroke-dashoffset: 1; } to { stroke-dasharray: 1 2; stroke-dashoffset: 0; } }

@@ -82,6 +82,7 @@ voorgestelde gewichten, PR-meldingen, competitie, pushmeldingen, likes, reacties
 Lopende training: doorlopende blauwe balk boven het menu (`SessionBar.tsx`), tekst van Joost. Niet in de training zelf; staat stil als de telefoon minder beweging vraagt.
 
 Beweging (keuze van Joost, `src/lib/motion.ts`): schermen schuiven kort in beeld en het vinkje tekent zichzelf na het opslaan van een set. Niet bij terugvegen, want dat doet de iPhone zelf al.
+Schakelaars (`Switch` in `components/Segments.tsx`) hebben een wit vlak dat meeglijdt; gebruik die overal.
 Niet als de telefoon minder beweging vraagt.
 
 ## Openingsfoto

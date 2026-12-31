@@ -6,6 +6,7 @@ import { Field } from '../components/Field'
 import { PhotoCard } from '../components/Photos'
 import { Back, Confirm, Screen } from '../components/ui'
 import { nl } from '../lib/progress'
+import { Switch } from '../components/Segments'
 import { useNames, useStore } from '../lib/store'
 import {
   addExercise, complete, discard, fieldsFor, finish, incline, isCardio, load, moveExercise, previousSets, remove, saveSet, setText, setWord,
@@ -24,7 +25,7 @@ const tickKey = (id: string) => `klaar-${id}`
 
 export function Log() {
   const { id = '' } = useParams(), { db } = useStore(), go = useNavigate(), name = useNames()
-  const [who, setWho] = useState(db.userId), [at, setAt] = useState<number | null>(null)
+  const [who, setWho] = useState(db.userId), [at, setAt] = useState<number | { id: string; position: number } | null>(null)
   const [picking, setPicking] = useState<'add' | 'swap' | null>(null), [ask, setAsk] = useState<'finish' | 'discard' | 'drop' | null>(null)
 
   const atNow = useRef(at)
@@ -52,7 +53,9 @@ export function Log() {
   const todo = (i: FullExercise) => !ended && !done(i) && !(i.skipped && !i.sets.length)
   const state = (i: FullExercise) => (ended || !i.sets.length ? '' : done(i) ? 'finished' : 'busy')
   const left = (i: FullExercise) => done(i) ? 0 : planned(i, previous.get(i.id) ?? [], ended) - i.sets.length
-  const item = mine.items.find((i) => i.position === at) ?? (ended ? mine.items[0] : mine.items.find(todo) ?? mine.items[mine.items.length - 1])
+  // Na verplaatsen telt eerst de oefening zelf: de nieuwe plek staat nog niet meteen in de gegevens
+  const place = typeof at === 'object' ? at?.position : at
+  const item = (typeof at === 'object' && at && mine.items.find((i) => i.id === at.id)) || (mine.items.find((i) => i.position === place) ?? (ended ? mine.items[0] : mine.items.find(todo) ?? mine.items[mine.items.length - 1]))
   const rest = mine.items.filter((i) => i !== item)
   const following = item && (mine.items.find((i) => i.position > item.position && todo(i)) ?? mine.items.find((i) => i !== item && todo(i)))
   const open = (i: FullExercise) => { setAt(i.position); setWho(db.userId); window.scrollTo(0, 0) }
@@ -90,15 +93,14 @@ export function Log() {
 
   return (
     <Screen title={mine.title || 'Training'} right={<button className="text" onClick={wrapUp}>{ended ? 'Klaar' : 'Afronden'}</button>}>
-      {workouts.length > 1 && <div className="segments" role="group" aria-label="Wie">{[...workouts].map((w) => (
-        <button key={w.id} aria-pressed={w === mine} onClick={() => { if (item) setAt(item.position); setWho(w.user_id) }}>{name(w.user_id)}</button>))}</div>}
+      {workouts.length > 1 && <Switch label="Wie" options={workouts.map((w) => [w.user_id, name(w.user_id)] as const)} value={mine.user_id} onChange={(id) => { if (item) setAt(item.position); setWho(id) }} />}
 
       {item ? <ExerciseCard key={item.id} item={item} before={previous.get(item.id) ?? []} count={done(item) ? 0 : planned(item, previous.get(item.id) ?? [], ended)} onSaved={saved}
         state={state(item)} onTick={ended ? null : tick} onUntick={() => db.meta.delete(tickKey(item.id))}
         next={following ? { label: `Verder met ${following.exercise.name}`, go: () => open(following) } : ended ? null : { label: 'Training afronden', go: wrapUp }}
         menu={{
-          up: mine.items.indexOf(item) > 0 ? () => { setAt(mine.items[mine.items.indexOf(item) - 1].position); void moveExercise(db, workouts, item, -1) } : null,
-          down: mine.items.indexOf(item) < mine.items.length - 1 ? () => { setAt(mine.items[mine.items.indexOf(item) + 1].position); void moveExercise(db, workouts, item, 1) } : null,
+          up: mine.items.indexOf(item) > 0 ? () => { setAt({ id: item.id, position: mine.items[mine.items.indexOf(item) - 1].position }); void moveExercise(db, workouts, item, -1) } : null,
+          down: mine.items.indexOf(item) < mine.items.length - 1 ? () => { setAt({ id: item.id, position: mine.items[mine.items.indexOf(item) + 1].position }); void moveExercise(db, workouts, item, 1) } : null,
           swap: item.sets.length || twin(item, other)?.sets.length ? null : () => setPicking('swap'),
           skip: ended ? null : async () => {
             for (const i of [item, twin(item, other)]) if (i) await db.change('workout_exercises', i.id, { skipped: !item.skipped })
