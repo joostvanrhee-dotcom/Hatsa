@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Avatar } from '../components/Avatar'
+import { CommentLine } from '../components/Comments'
 import { Picture, usePhotos } from '../components/Photos'
 import { Empty, Screen } from '../components/ui'
 import { useAuth } from '../lib/auth'
@@ -27,6 +28,7 @@ function Session({ w, together }: { w: FullWorkout; together: boolean }) {
       <ul className="lines">{done.slice(0, LINES).map((i) => <li key={i.id}><span>{i.exercise.name}</span><small>{summary(i.exercise.kind, i.sets)}</small></li>)}
         {done.length > LINES && <li><small>En nog {done.length - LINES} {done.length - LINES === 1 ? 'oefening' : 'oefeningen'}</small></li>}</ul>
       {w.notes && !w.import_batch && <p className="note">{w.notes}</p>}
+      <CommentLine target={{ workout_id: w.id }} to={`/sessie/${w.id}`} />
       {photos.length > 0 && <div className={`shots ${photos.length > 1 ? 'two' : ''}`}>{photos.slice(0, 2).map((p) => <Picture key={p.id} path={p.storage_path} alt={`Foto van ${name}`} />)}</div>}
     </Link>
   )

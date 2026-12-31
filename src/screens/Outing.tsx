@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useParams } from 'react-router-dom'
 import { useEffect } from 'react'
 import { Avatar } from '../components/Avatar'
+import { CommentLine, Comments } from '../components/Comments'
 import { RouteMap } from '../components/RouteMap'
 import { Back, Screen } from '../components/ui'
 import { dayText, timeText } from '../lib/dates'
@@ -19,6 +20,7 @@ export function OutingCard({ a }: { a: Outing }) {
       <h2>{sportName(a.sport)}</h2>
       {list.length > 0 && <dl className="stats">{list.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
       {a.route && <RouteMap route={a.route} />}
+      <CommentLine target={{ activity_id: a.id }} to={`/activiteit/${a.id}`} />
     </Link>
   )
 }
@@ -48,6 +50,7 @@ export function OutingDetail() {
         {a.route && <RouteMap route={a.route} link />}
         <p className="muted">Uit Garmin Connect</p></section>
       {a.sport === 'running' && !!a.splits?.length && <Kilometers splits={a.splits} />}
+      <Comments target={{ activity_id: a.id }} />
     </Screen>
   )
 }

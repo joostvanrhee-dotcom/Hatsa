@@ -5,7 +5,8 @@ import { PersonSwitch } from '../components/PersonSwitch'
 import { Picture } from '../components/Photos'
 import { cap, nameOf, Totals } from '../components/Totals'
 import { Back, Empty, Screen } from '../components/ui'
-import { dayKey } from '../lib/dates'
+import { commentNotices } from '../lib/comments'
+import { dayKey, dayText, timeText } from '../lib/dates'
 import { outings } from '../lib/outings'
 import { dateText, streakText } from '../lib/overview'
 import { markRead, notices, recap } from '../lib/recap'
@@ -14,15 +15,19 @@ import { finished } from '../lib/training'
 import { OutingCard } from './Outing'
 
 export function Notices() {
-  const { db } = useStore(), list = useLiveQuery(() => notices(db), [db])
+  const { db } = useStore(), names = useNames()
+  const list = useLiveQuery(async () => [
+    ...(await notices(db)).map((n) => ({ key: n.month, at: Date.parse(`${n.from}T00:00:00Z`), unread: n.unread, to: `/maand/${n.month}`, title: `Je overzicht van ${dateText(n.month, { month: 'long' })} staat klaar`, more: '', when: dateText(n.from, { day: 'numeric', month: 'long', year: 'numeric' }) })),
+    ...(await commentNotices(db)).map((c) => ({ key: c.id, at: Date.parse(c.at), unread: c.unread, to: c.to, title: `${names(c.by)} reageerde bij ${c.about}`, more: c.body, when: `${dayText(c.at)}, ${timeText(c.at)}` })),
+  ].sort((a, b) => b.at - a.at).slice(0, 100), [db, names(db.userId)])
   if (!list) return <Screen title="Meldingen">{null}</Screen>
   return (
     <Screen title="Meldingen">
       {list.length ? <section className="card list">{list.map((n) => (
-        <Link key={n.month} className="row" to={`/maand/${n.month}`} aria-label={`Overzicht van ${nameOf(n.month)}${n.unread ? ', nieuw' : ''}`}>
-          <span className="grow">Je overzicht van {dateText(n.month, { month: 'long' })} staat klaar<small>{dateText(n.from, { day: 'numeric', month: 'long', year: 'numeric' })}</small></span>
-          {n.unread && <i className="dot" />}</Link>))}</section>
-        : <Empty title="Nog geen meldingen">Aan het begin van elke maand staat hier een overzicht van de maand ervoor.</Empty>}
+        <Link key={n.key} className="row" to={n.to} state={{ from: '/meldingen' }}>
+          <span className="grow">{n.title}{n.more && <small className="clip">{n.more}</small>}<small>{n.when}</small></span>
+          {n.unread && <i className="dot" role="img" aria-label="Nieuw" />}</Link>))}</section>
+        : <Empty title="Nog geen meldingen">Hier zie je reacties van de ander, en elke maand een overzicht van de maand ervoor.</Empty>}
     </Screen>
   )
 }

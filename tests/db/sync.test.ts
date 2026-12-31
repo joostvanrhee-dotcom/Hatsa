@@ -7,6 +7,7 @@ import { Sync } from '../../src/lib/sync'
 import { NO_VALUES, activeWorkout, addExercise, discard, finish, load, previousSets, remove, saveSet, startWorkout, twin } from '../../src/lib/training'
 import type { FullWorkout } from '../../src/lib/training'
 import { choices, editExercise } from '../../src/lib/exercises'
+import { addComment, commentNotices, commentsOn, markSeen, removeComment } from '../../src/lib/comments'
 import { imported, parse, plan, run, undo } from '../../src/lib/importer'
 import { FakeSupabase, sessionFor } from '../fakeSupabase'
 import { A, B, freshDb } from './harness'
@@ -207,4 +208,17 @@ it.skipIf(!existsSync('prive/hatsa-import.json'))('het echte importbestand komt 
     expect([p.sync.state, p.sync.refused, await p.db.pending()]).toEqual(['idle', 0, 0])
     expect(await count('workout_sets s join workout_exercises e on e.id = s.workout_exercise_id join workouts w on w.id = e.workout_id', `w.user_id = '${user}'`)).toBe(file.people[names[i]].flatMap((x) => x.exercises.flatMap((e) => e.sets)).length)
   }
+})
+
+it('reactie zonder internet komt later één keer aan, geeft de ander een melding en is weer te wissen', async () => {
+  const a = phone(A), b = phone(B); await a.sync.run(); await b.sync.run()
+  const id = await start(b), on = { workout_id: id }; await saveSet(b.db, (await full(b, id)).items[0], kg(50, 8)); await finish(b.db, [await full(b, id)]); await b.sync.run(); await a.sync.run()
+  a.net.mode = 'uit'; await addComment(a.db, on, '  Knap gedaan!  '); await addComment(a.db, on, '   '); await a.sync.run(); expect(await a.db.pending()).toBe(1)
+  a.net.mode = 'antwoord kwijt'; await a.sync.run(); a.net.mode = 'aan'; await a.sync.run(); expect(await a.db.pending()).toBe(0); expect(await count('comments')).toBe(1)
+  await b.sync.run(); expect(await commentNotices(a.db)).toEqual([]); expect(await commentNotices(b.db)).toMatchObject([{ by: A, about: 'Legday', body: 'Knap gedaan!', to: `/sessie/${id}?reacties=1`, unread: true }])
+  await markSeen(b.db, await commentsOn(b.db, on)); expect((await commentNotices(b.db))[0].unread).toBe(false)
+  await removeComment(a.db, (await commentsOn(a.db, on))[0].id); await a.sync.run(); await b.sync.run(); expect(await commentNotices(b.db)).toEqual([]); expect(await count('comments', `body <> ''`)).toBe(0)
+})
+it('zonder migratie 0006 werkt de rest gewoon', async () => {
+  await t.db.exec('drop table public.comments'); const p = phone(A); await p.sync.run(); expect(p.sync.state).toBe('idle'); expect(await p.db.meta.get('reacties-aan')).toBeUndefined()
 })

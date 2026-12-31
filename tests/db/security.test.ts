@@ -54,7 +54,7 @@ describe('accounts', () => {
 describe('bezoeker zonder login', () => {
   it('kan geen enkele tabel lezen of beschrijven', async () => {
     const tables = (await t.db.query<{ tablename: string }>(`select tablename from pg_tables where schemaname = 'public'`)).rows
-    expect(tables.length).toBe(11)
+    expect(tables.length).toBe(12)
     for (const { tablename } of tables) {
       await expect(t.as('anon', `select 1 from ${tablename}`), tablename).rejects.toThrow(DENIED)
       await expect(t.as('anon', `delete from ${tablename}`), tablename).rejects.toThrow(DENIED)
@@ -181,4 +181,20 @@ describe('privé en extern', () => {
     expect((await t.as(B, `select sport from external_activities`)).rows).toHaveLength(1)
     await expect(t.as(B, `select raw from external_activities`)).rejects.toThrow(DENIED)
   })
+})
+
+it('reacties: allebei lezen, alleen eigen reacties schrijven en wissen', async () => {
+  const [w, c] = [uid(), uid()]
+  await t.as(B, `insert into workouts (id, user_id, title, started_at) values ($1, $2, 'Legday', now())`, [w, B])
+  const add = (who: string, id: string, by: string, body: string, on: string | null = w) => t.as(who, `insert into comments (id, user_id, workout_id, body, written_at) values ($1, $2, $3, $4, now() + interval '1 day')`, [id, by, on, body])
+  await add(A, c, A, 'Lekker bezig')
+  await expect(add(A, uid(), B, 'namens Bo')).rejects.toThrow(DENIED); await expect(add('anon', uid(), A, 'x')).rejects.toThrow(DENIED); await expect(t.as('anon', `select * from comments`)).rejects.toThrow(DENIED)
+  for (const bad of ['', '   ', 'a'.repeat(501)]) await expect(add(A, uid(), A, bad)).rejects.toThrow()
+  await expect(add(A, uid(), A, 'nergens bij', null)).rejects.toThrow()
+  expect((await t.as(B, `select body, written_at <= now() ok from comments`)).rows).toEqual([{ body: 'Lekker bezig', ok: true }])
+  // Bo kan de reactie van Anna niet aanpassen of wissen, en Anna de tekst niet meer veranderen
+  await t.as(B, `update comments set body = 'nep', deleted_at = now()`); await t.as(A, `update comments set body = 'anders'`)
+  expect((await t.db.query<any>(`select body, deleted_at from comments`)).rows).toEqual([{ body: 'Lekker bezig', deleted_at: null }]); await expect(t.as(A, `delete from comments`)).rejects.toThrow(DENIED)
+  await t.as(A, `update comments set deleted_at = now()`); await t.as(A, `update comments set deleted_at = null, body = 'terug'`)
+  const [row] = (await t.db.query<any>(`select body, deleted_at from comments`)).rows; expect(row.body).toBe(''); expect(row.deleted_at).not.toBeNull()
 })

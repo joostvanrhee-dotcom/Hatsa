@@ -297,10 +297,10 @@ test('meldingen: overzicht van de afgelopen maand, met stip tot je hem opent', a
   const file = { name: 'i.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'hatsa-import', version: 1, source: 'm', people: { Anna: [t('2026-10-28', 40), t('2026-11-18', 45), t('2026-11-25', 50), t('2026-12-09', 60)] } })) }
   await login(app); const dot = app.getByRole('navigation').getByRole('img', { name: 'Nieuw' }); await tab(app, 'Meldingen'); await expect(app.getByText('Nog geen meldingen')).toBeVisible(); await expect(dot).toHaveCount(0)
   await tab(app, 'Profiel'); await app.getByRole('link', { name: 'Oude trainingen importeren' }).click(); await app.getByLabel('Bestand kiezen').setInputFiles(file); await btn(app, 'Anna').click(); await btn(app, /trainingen toevoegen/).click(); await expect(app.getByText(/trainingen toegevoegd/)).toBeVisible()
-  await expect(dot).toBeVisible(); await tab(app, 'Meldingen'); await expect(app.getByRole('main').getByRole('link')).toHaveCount(2); await shot(app, 'meldingen'); await app.getByRole('link', { name: 'Overzicht van november 2026, nieuw' }).click()
+  await expect(dot).toBeVisible(); await tab(app, 'Meldingen'); await expect(app.getByRole('main').getByRole('link')).toHaveCount(2); await shot(app, 'meldingen'); await app.getByRole('link', { name: /overzicht van november .* Nieuw$/ }).click()
   await expect(app.getByRole('heading', { name: 'November 2026' })).toBeVisible(); await expect(app.getByText('1 meer dan in oktober')).toBeVisible(); await expect(app.getByText('2 van de 30')).toBeVisible(); await expect(app.getByRole('region', { name: 'Vooruitgang' }).getByText('10 kg zwaarder')).toBeVisible(); await expect(dot).toHaveCount(0)
   await expect(app.locator('.tabbar a.active')).toHaveText('Meldingen'); await shot(app, 'maandoverzicht', true); await app.setViewportSize({ width: 320, height: 568 }); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320); await shot(app, 'maandoverzichtsmal')
-  await btn(app, 'Bo').click(); await expect(app.getByText('Niets gelogd')).toBeVisible(); await btn(app, 'Terug').click(); await expect(app.getByRole('link', { name: 'Overzicht van november 2026', exact: true })).toBeVisible()
+  await btn(app, 'Bo').click(); await expect(app.getByText('Niets gelogd')).toBeVisible(); await btn(app, 'Terug').click(); await expect(app.getByRole('link', { name: /overzicht van november .* 2026$/ })).toBeVisible()
   await app.reload(); await expect(app.getByRole('heading', { name: 'Meldingen' })).toBeVisible(); await expect(dot).toHaveCount(0); await app.goto('/#/maand/2026-12'); await expect(app.getByText(/zodra de maand voorbij is/)).toBeVisible()
 })
 
@@ -326,4 +326,25 @@ test('schakelaar: het witte vlak glijdt naar de ander en ligt er precies op', as
   expect(await over('Anna')).toBeLessThan(1); await sw.getByRole('button', { name: 'Bo' }).click(); await expect.poll(() => over('Bo')).toBeLessThan(1); expect(await runs()).toContain('transform')
   await app.setViewportSize({ width: 320, height: 568 }); await expect.poll(() => over('Bo')).toBeLessThan(1); await app.waitForTimeout(400); await runs()
   await app.emulateMedia({ reducedMotion: 'reduce' }); await sw.getByRole('button', { name: 'Anna' }).click(); await expect.poll(() => over('Anna')).toBeLessThan(1); expect(await runs()).toEqual([])
+})
+
+test('reageren: de ander krijgt een melding, leest hem en antwoordt', async ({ app, browser, world }) => {
+  await world.db.exec(`insert into external_activities (user_id, source, external_id, sport, started_at, duration_s, distance_m, route, splits) values ('${B}', 'garmin', '9', 'running', now() - interval '1 hour', 1659, 5000, '', '[]')`)
+  await login(app); await app.locator('.reply', { hasText: 'Reageren' }).click(); const box = app.getByRole('region', { name: 'Reacties' }), field = app.getByLabel('Je reactie')
+  await expect(btn(app, 'Plaatsen')).toBeDisabled(); await field.fill('Wat een tempo, knap!'); await btn(app, 'Plaatsen').click(); await expect(box.getByText('Wat een tempo, knap!')).toBeVisible(); await expect(field).toHaveValue(''); await expect.poll(() => world.n('comments')).toBe(1)
+  // Eigen reactie is geen melding voor jezelf
+  await expect(app.getByRole('navigation').getByRole('img', { name: 'Nieuw' })).toHaveCount(0)
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 } }); await world.attach(c); const bo = await c.newPage(); await login(bo, 'bo@example.com')
+  const dot = bo.getByRole('navigation').getByRole('img', { name: 'Nieuw' }); await expect(dot).toBeVisible(); await expect(bo.getByText('1 reactie')).toBeVisible(); await shot(bo, 'reactiefeed')
+  await tab(bo, 'Meldingen'); const note = bo.getByRole('link', { name: /reageerde bij Hardlopen/ }); await expect(note).toContainText('Wat een tempo, knap!'); await shot(bo, 'reactiemelding'); await note.click()
+  await expect(bo.getByRole('region', { name: 'Reacties' }).getByText('Wat een tempo, knap!')).toBeInViewport(); await expect(dot).toHaveCount(0); await expect(bo.getByRole('button', { name: 'Verwijderen' })).toHaveCount(0)
+  await bo.getByLabel('Je reactie').fill('Dank je! '.repeat(12)); await bo.getByRole('button', { name: 'Plaatsen' }).click(); await expect.poll(() => world.n('comments')).toBe(2); await shot(bo, 'reacties')
+  await bo.setViewportSize({ width: 320, height: 568 }); expect(await bo.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await app.reload(); await expect(app.getByRole('navigation').getByRole('img', { name: 'Nieuw' })).toHaveCount(0); await expect(box.getByText(/Dank je!/)).toBeVisible()
+  await box.getByRole('button', { name: 'Verwijderen' }).click(); await yes(app, 'Verwijderen'); await expect(box.getByText('Wat een tempo, knap!')).toHaveCount(0); await expect.poll(() => world.n('comments', `body = ''`)).toBe(1)
+})
+
+test('melding bij een training: Terug gaat weer naar Meldingen', async ({ app, world }) => {
+  await world.db.exec(`insert into workouts (id, user_id, created_by, title, started_at, ended_at) values ('20000000-0000-4000-8000-000000000001', '${A}', '${A}', 'Legday', now() - interval '2 hours', now() - interval '1 hour'); insert into comments (id, user_id, workout_id, body) values ('20000000-0000-4000-8000-000000000002', '${B}', '20000000-0000-4000-8000-000000000001', 'Sterk')`)
+  await login(app); await tab(app, 'Meldingen'); await app.getByRole('link', { name: /reageerde bij Legday/ }).click(); await expect(app.getByText('Sterk')).toBeVisible(); await btn(app, 'Terug').click(); await expect(app.getByRole('heading', { name: 'Meldingen' })).toBeVisible()
 })
