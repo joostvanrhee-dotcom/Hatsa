@@ -28,4 +28,6 @@ export type Outing = {
   elevation_m: number | null; avg_hr: number | null; max_hr: number | null; deleted_at: string | null; server_updated_at?: string
   /** Lijn voor de kaart; null = nog niet opgehaald, leeg = geen route. */
   route?: string | null
+  /** Per kilometer: meters, seconden, hartslag. null = nog niet uitgerekend, leeg = niet bekend. */
+  splits?: [meters: number, seconds: number, hr: number | null][] | null
 }

@@ -23,33 +23,69 @@ export async function unzipFit(zip: Uint8Array): Promise<Uint8Array | null> {
   return null
 }
 
-/** Alle gps-punten uit een FIT-bestand; leeg bij een activiteit zonder gps. */
-export function fitPoints(fit: Uint8Array): Point[] {
+/** Eén meting: seconden bewogen (zonder pauzes), meters afgelegd en hartslag. */
+export type Sample = { t: number; d: number; hr: number | null }
+/** Gps-punten en metingen uit een FIT-bestand. Beide kunnen leeg zijn, bijvoorbeeld zonder gps. */
+export function readFit(fit: Uint8Array): { points: Point[]; track: Sample[] } {
   const v = view(fit)
   if (fit.length < 14 || v.getUint32(8, true) !== 0x5449462e) throw new Error('geen FIT')
-  type Kind = { size: number; little: boolean; lat: number; lng: number }
-  const kinds = new Map<number, Kind>(), out: Point[] = [], end = Math.min(fit.length, fit[0] + v.getUint32(4, true))
+  type Kind = { size: number; little: boolean; global: number; at: Map<number, { from: number; size: number }> }
+  const kinds = new Map<number, Kind>(), points: Point[] = [], track: Sample[] = [], end = Math.min(fit.length, fit[0] + v.getUint32(4, true))
+  let stamp = 0, last: number | null = null, moving = true, t = 0
   for (let at = fit[0]; at < end;) {
     const head = fit[at++]
     if (!(head & 0x80) && head & 0x40) {
-      const little = fit[at + 1] === 0, global = v.getUint16(at + 2, little), k: Kind = { size: 0, little, lat: -1, lng: -1 }
+      const little = fit[at + 1] === 0, k: Kind = { size: 0, little, global: v.getUint16(at + 2, little), at: new Map() }
       let n = fit[at + 4]
-      for (at += 5; n > 0; n--, at += 3) {
-        if (global === 20 && fit[at + 1] === 4) { if (fit[at] === 0) k.lat = k.size; if (fit[at] === 1) k.lng = k.size }
-        k.size += fit[at + 1]
-      }
+      for (at += 5; n > 0; n--, at += 3) { k.at.set(fit[at], { from: k.size, size: fit[at + 1] }); k.size += fit[at + 1] }
       if (head & 0x20) for (n = fit[at++]; n > 0; n--, at += 3) k.size += fit[at + 1]
       kinds.set(head & 15, k)
       continue
     }
     const k = kinds.get(head & 0x80 ? (head >> 5) & 3 : head & 15)
     if (!k) throw new Error('kapotte FIT')
-    if (k.lat >= 0 && k.lng >= 0 && at + k.size <= end) {
-      const lat = v.getInt32(at + k.lat, k.little), lng = v.getInt32(at + k.lng, k.little)
-      if (lat !== 0x7fffffff && lng !== 0x7fffffff && (lat || lng)) out.push([(lat * 180) / 2 ** 31, (lng * 180) / 2 ** 31])
+    if (at + k.size > end) break
+    const from = at, get = (field: number, size: number) => {
+      const f = k.at.get(field)
+      if (!f || f.size !== size) return null
+      const n = size === 1 ? v.getUint8(from + f.from) : v.getUint32(from + f.from, k.little)
+      return n === (size === 1 ? 0xff : 0xffffffff) ? null : n
+    }
+    const time = get(253, 4)
+    if (time !== null) stamp = time
+    else if (head & 0x80) stamp += ((head & 31) - (stamp & 31) + 32) & 31
+    if (k.global === 21 && get(0, 1) === 0) { // de stopwatch start of stopt
+      const start = get(1, 1) === 0
+      if (moving && last !== null && !start) t += Math.max(0, stamp - last)
+      moving = start; last = stamp
+    }
+    if (k.global === 20) {
+      const lat = get(0, 4), lng = get(1, 4), distance = get(5, 4)
+      if (lat !== null && lng !== null && lat !== 0x7fffffff && lng !== 0x7fffffff && (lat || lng)) points.push([((lat | 0) * 180) / 2 ** 31, ((lng | 0) * 180) / 2 ** 31])
+      if (moving) { if (last !== null) t += Math.max(0, stamp - last); last = stamp }
+      if (distance !== null && distance / 100 >= (track[track.length - 1]?.d ?? 0)) track.push({ t, d: distance / 100, hr: get(3, 1) || null })
     }
     at += k.size
   }
+  return { points, track }
+}
+export const fitPoints = (fit: Uint8Array) => readFit(fit).points
+
+export type Split = [meters: number, seconds: number, hr: number | null]
+/** Tijd en gemiddelde hartslag per kilometer. Een laatste stukje telt mee vanaf 100 meter. */
+export function splitsOf(track: Sample[]): Split[] {
+  const out: Split[] = []
+  let from = 0, begin = track[0]?.t ?? 0, beats = 0, timed = 0
+  const close = (d: number, t: number) => { out.push([Math.round(d - from), Math.round((t - begin) * 10) / 10, timed ? Math.round(beats / timed) : null]); from = d; begin = t; beats = 0; timed = 0 }
+  for (let i = 1; i < track.length; i++) {
+    const a = track[i - 1], b = track[i]
+    let done = a.t
+    const count = (until: number) => { if (b.hr) { beats += b.hr * (until - done); timed += until - done } done = until }
+    while (b.d >= from + 1000) { const goal = from + 1000, t = a.t + ((b.t - a.t) * (goal - a.d)) / (b.d - a.d); count(t); close(goal, t) }
+    count(b.t)
+  }
+  const end = track[track.length - 1]
+  if (end && end.d - from >= 100 && end.t > begin) close(end.d, end.t)
   return out
 }
 
@@ -103,12 +139,12 @@ export function decode(text: string): Point[] {
   return out
 }
 
-/** Van bestand naar bewaarbare lijn; leeg als er geen route is. */
-export async function routeOf(base64: string): Promise<string> {
-  const fit = await unzipFit(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)))
-  const points = fit ? fitPoints(fit) : []
-  return points.length > 1 ? encode(simplify(points)) : ''
+/** Van bestand naar wat Hatsa! bewaart: een korte lijn (leeg zonder gps) en de kilometers. */
+export async function readFile(base64: string): Promise<{ route: string; splits: Split[] }> {
+  const fit = await unzipFit(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))), { points, track } = fit ? readFit(fit) : { points: [], track: [] }
+  return { route: points.length > 1 ? encode(simplify(points)) : '', splits: splitsOf(track).slice(0, 500) }
 }
+export const routeOf = async (base64: string) => (await readFile(base64)).route
 
 const TILE = 256
 /** Zoomniveau en uitsnede waarin de hele route past, met de kaarttegels en de lijn in dezelfde maten. */

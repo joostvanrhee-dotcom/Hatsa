@@ -160,10 +160,9 @@ export class Sync {
     for (const t of ['workout_sets', 'workout_exercises', 'workouts'] as const) await this.pullNew(t)
     // Los van de rest: een probleem met Garmin mag het loggen nooit tegenhouden
     try {
-      try { await this.pullNew('external_activities', `${OUTING_COLUMNS}, route`) } catch (e) {
-        // Zolang migratie 0004 niet gedraaid is, bestaat de route nog niet
-        if (e instanceof Unreachable) throw e
-        await this.pullNew('external_activities', OUTING_COLUMNS)
+      // Zolang migratie 0004 of 0005 niet gedraaid is, bestaan de laatste kolommen nog niet
+      for (const extra of [', route, splits', ', route', '']) {
+        try { await this.pullNew('external_activities', OUTING_COLUMNS + extra); break } catch (e) { if (e instanceof Unreachable || !extra) throw e }
       }
     } catch (e) { if (e instanceof Unreachable) throw e; console.warn('Activiteiten ophalen lukte niet', e) }
     await this.db.meta.put({ key: 'pulled', value: new Date().toISOString() })
