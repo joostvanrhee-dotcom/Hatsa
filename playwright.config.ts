@@ -3,7 +3,7 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: 'tests/e2e', fullyParallel: true, workers: process.env.CI ? 2 : 6, timeout: 30_000,
   use: {
-    baseURL: 'http://localhost:4173', channel: process.env.CI ? undefined : 'chrome',
+    baseURL: 'http://localhost:4173', channel: process.env.CI ? 'chromium' : 'chrome', // 'chromium' is de volledige browser; de kale versie kent geen meldingen
     viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, locale: 'nl-NL',
   },
   webServer: {

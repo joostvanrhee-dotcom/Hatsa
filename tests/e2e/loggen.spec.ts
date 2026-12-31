@@ -354,7 +354,7 @@ test('telefoonmeldingen: aanzetten, instellen, proefmelding en uitzetten', async
   const make = () => { const w = window as any
     w.sub = null; const fake = { endpoint: 'https://web.push.apple.com/test', toJSON: () => ({ keys: { p256dh: 'B' + 'a'.repeat(86), auth: 'c'.repeat(22) } }), unsubscribe: async () => { w.sub = null; return true } }
     PushManager.prototype.getSubscription = async () => w.sub; PushManager.prototype.subscribe = async () => (w.sub = fake) as any
-    w.answer = 'denied'; Notification.requestPermission = async () => w.answer }
+    Object.defineProperty(Notification, 'permission', { get: () => 'default' }); w.answer = 'denied'; Notification.requestPermission = async () => w.answer }
   await app.addInitScript(make); const card = app.getByRole('region', { name: 'Meldingen op deze telefoon' }), n = (q = 'true') => world.n('private.push_devices', q)
   await login(app); await tab(app, 'Profiel'); await expect(app.getByRole('heading', { name: 'Profielfoto' })).toBeVisible(); await expect(card).toHaveCount(0) // sleutel nog niet klaar
   await world.db.exec(`insert into private.push_key (public_key, secret_id) values ('B${'k'.repeat(86)}', gen_random_uuid())`); await tab(app, 'Feed'); await tab(app, 'Profiel')
