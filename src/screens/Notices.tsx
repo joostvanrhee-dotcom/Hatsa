@@ -32,7 +32,7 @@ export function Notices() {
         // Een bericht zonder eigen scherm is hier al helemaal te lezen
         return n.to === '/meldingen' ? <div key={n.key} className="row still">{inside}</div> : <Link key={n.key} className="row" to={n.to} state={{ from: '/meldingen' }}>{inside}</Link>
       })}</section>
-        : <Empty title="Nog geen meldingen">Hier zie je reacties van de ander, en elke maand een overzicht van de maand ervoor.</Empty>}
+        : <Empty title="Nog geen meldingen">Hier zie je trainingen en reacties van de ander, en elke maand een overzicht van de maand ervoor.</Empty>}
     </Screen>
   )
 }

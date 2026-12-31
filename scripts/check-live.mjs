@@ -18,8 +18,6 @@ const tables = ['profiles', 'exercises', 'templates', 'template_exercises', 'joi
 await Promise.all(tables.map(async (t) => {
   const r = await get(`/rest/v1/${t}?select=id&limit=1`)
   const body = await r.json().catch(() => ({}))
-  // Tot migratie 0010 is gedraaid bestaat deze tabel nog niet
-  if (t === 'notices' && body.code === 'PGRST205') return console.log('later', 'berichten: migratie 0010 is nog niet gedraaid')
   check((r.status === 401 || r.status === 403) && body.code === '42501', `${t} is dicht voor bezoekers`)
 }))
 

@@ -94,7 +94,7 @@ it('afgeschermd: geen adressen of sleutel op te vragen, en niemand zet die van e
   const a = await on(A); await tick()
   for (const who of [A, B, 'anon']) for (const q of ['select * from private.push_devices', 'select * from private.push_key', 'select private.push_tick()', 'select * from vault.decrypted_secrets']) await expect(t.as(who, q)).rejects.toThrow(/permission denied/)
   for (const f of [`push_status('')`, `push_on('x','x','x')`, `push_set(true,3,18,true)`, `push_off('x')`, `push_test('x')`]) await expect(t.as('anon', `select public.${f}`)).rejects.toThrow(/permission denied/)
-  await t.as(B, `select public.push_off($1)`, [a.endpoint]); expect((await status(A, a)).on).toBe(true); expect((await status(B, a)).on).toBe(false); expect(Object.keys(await status(A, a)).sort()).toEqual(['comments', 'days', 'hour', 'key', 'on', 'remind'])
+  await t.as(B, `select public.push_off($1)`, [a.endpoint]); expect((await status(A, a)).on).toBe(true); expect((await status(B, a)).on).toBe(false); expect(Object.keys(await status(A, a)).sort()).toEqual(['comments', 'days', 'hour', 'key', 'on', 'remind', 'workouts'])
   for (const bad of ['http://web.push.apple.com/x', 'https://evil.example/x', 'https://push.apple.com.evil.nl/x', 'https://127.0.0.1/x']) { await expect(t.as(A, `select public.push_on($1, $2, $3)`, [bad, a.p256dh, a.auth])).rejects.toThrow(); expect(allowed(bad)).toBe(false) }
   await expect(t.as(A, `select public.push_set(true, 0, 18, true)`)).rejects.toThrow()
   // Zelfde telefoon, ander account
@@ -121,4 +121,25 @@ it('herinnering, zondag en persoonlijk bericht staan ook in Meldingen, ieder all
   await run(A, '2027-01-04'); await tick('2027-01-07T17:00:30Z'); expect((await mine(A)).at(-1)).toEqual({ title: 'Al 3 dagen niet getraind', body: 'Tijd voor een training. Hatsa!', path: '/trainen' }); expect(await mine(B)).toHaveLength(2)
   await t.db.query(`select private.push_week('2027-01-10T21:00:10Z')`); expect((await mine(B)).at(-1)!.title).toBe('NIEUWE WEEK, TOEV TOEV TOEV')
   await expect(t.as('anon', `select * from notices`)).rejects.toThrow(/permission denied/); await expect(t.as(A, `insert into notices (user_id, title, path) values ($1, 'x', '/')`, [B])).rejects.toThrow(/permission denied/); await expect(t.as(A, `select private.notice_all('message', 'x', '', '/')`)).rejects.toThrow(/permission denied/)
+})
+it('de ander heeft getraind: één melding, niet bij samen, leeg, bezig, import of oud', async () => {
+  const [a] = [await on(A), await on(B)], look = async () => { await t.db.query(`select private.push_workouts()`); await tick() }, mine = async (who: string) => (await t.as(who, `select title, body, path from notices order by created_at`)).rows
+  const add = async (who: string, o: { ago?: string; end?: boolean; sets?: boolean; joint?: string; batch?: string } = {}) => {
+    const [w, e] = [uid(), uid()], at = `now() - interval '${o.ago ?? '1 minute'}'`
+    await t.db.query(`insert into workouts (id, user_id, created_by, title, started_at, ended_at, joint_id, import_batch) values ($1, $2, $2, 'Legday', ${at} - interval '1 hour', ${o.end === false ? 'null' : at}, $3, $4)`, [w, who, o.joint ?? null, o.batch ?? null])
+    if (o.sets !== false) await sets(w, e, who); return w
+  }
+  const sets = async (w: string, e: string, who: string) => { await t.db.query(`insert into workout_exercises (id, workout_id, exercise_id) select $1, $2, id from exercises where slug = 'squat'`, [e, w]); await t.db.query(`insert into workout_sets (id, workout_exercise_id, reps, entered_by, updated_by) values ($1, $2, 8, $3, $3)`, [uid(), e, who]) }
+  const j = uid(); await t.as(A, `insert into joint_sessions (id, created_by, partner_id) values ($1, $2, $3)`, [j, A, B])
+  await add(B, { joint: j }); await add(A, { joint: j }); await add(B, { ago: '25 hours' }); await add(B, { batch: uid() }); const busy = await add(B, { end: false }), late = await add(B, { sets: false }); await look(); expect(got).toEqual([])
+  // Sets komen later binnen, en de lopende training wordt afgerond
+  await sets(late, uid(), B); await look(); expect(got).toHaveLength(1); expect(got[0].to).toBe(a); expect(got[0].data).toMatchObject({ title: 'Bo heeft getraind', body: 'Legday', path: `/sessie/${late}` })
+  await t.db.query(`update workouts set ended_at = now() where id = $1`, [busy]); await look(); await look(); expect(got).toHaveLength(2); await t.as(B, `update workouts set title = 'Anders' where id = $1`, [busy]); await look(); expect(got).toHaveLength(2)
+  expect(await mine(A)).toHaveLength(2); expect(await mine(B)).toEqual([])
+  // Garmin: hardlopen en fietsen wel, wandelen en kracht niet
+  for (const [sport, m] of [['running', 5023], ['walking', 3000], ['strength_training', null]]) await t.db.query(`insert into external_activities (user_id, source, external_id, sport, started_at, distance_m) values ($1, 'garmin', $2, $3, now() - interval '1 hour', $4)`, [B, uid(), sport, m])
+  await look(); expect(got).toHaveLength(3); expect(got[2].data).toMatchObject({ title: 'Bo heeft getraind', body: 'Hardlopen, 5,02 km' }); expect(got[2].data.path).toMatch(/^\/activiteit\//)
+  // Uit: niets op de telefoon, wel in Meldingen. Een oudere app stuurt de nieuwe keuze niet mee en zet hem dus niet terug aan
+  await t.as(A, `select public.push_set(true, 3, 18, true, false)`); await t.as(A, `select public.push_set(true, 4, 18, true)`); expect(await status(A)).toMatchObject({ days: 4, workouts: false }); await add(B); await look(); expect(got).toHaveLength(3); expect(await mine(A)).toHaveLength(4)
+  await expect(t.as(A, `select private.push_workouts()`)).rejects.toThrow(/permission denied/); await expect(t.as('anon', `select public.push_set(true, 3, 18, true, true)`)).rejects.toThrow(/permission denied/); await t.db.query(`select private.push_tick()`)
 })
