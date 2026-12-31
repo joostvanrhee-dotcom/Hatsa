@@ -380,3 +380,15 @@ test('melding komt binnen in de service worker, en een tik opent het juiste sche
   await app.evaluate(() => { (window as any).same = true }); const say = (open: string) => app.evaluate((open) => { navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { open } })) }, open)
   await say('//evil.example'); await say('/trainen'); await expect(app.getByRole('heading', { name: 'Trainen' })).toBeVisible(); expect(await app.evaluate(() => (window as any).same)).toBe(true)
 })
+
+test('ongesteld aanvinken: volgende keer te zien bij de oefening, en nooit voor de ander', async ({ app, browser, world }) => {
+  await login(app); await start(app, /^Legday/); const sw = app.getByRole('switch', { name: /^Ongesteld/ }); await expect(app.getByText('Eerste keer')).toBeVisible(); await expect(sw).toHaveCount(0)
+  await tab(app, 'Profiel'); await sw.click(); await tab(app, 'Feed'); await btn(app, /hervatten/).click(); await expect(sw).not.toBeChecked(); await sw.click(); await expect(sw).toBeChecked()
+  await val(app, 'kg').fill('60'); await val(app, 'reps').fill('8'); await btn(app, 'Set 1 opslaan').click(); await expect(btn(app, /^Set 1, 60 kg/)).toBeVisible(); await btn(app, 'Afronden').click(); await yes(app, 'Afronden'); await expect.poll(() => world.n('period_marks', 'active')).toBe(1)
+  await btn(app, 'Naar de feed').click(); await expect(app.getByText(/ongesteld/i)).toHaveCount(0); await app.getByRole('link', { name: /Legday/ }).click(); await expect(app.getByText('Je was ongesteld')).toBeVisible()
+  // Volgende training: te zien bij de squat, niet bij een oefening zonder vorige keer, en het vinkje staat weer uit
+  await start(app, /^Legday/); await expect(app.getByText('Toen was je ongesteld')).toBeVisible(); await expect(sw).not.toBeChecked(); await shot(app, 'ongesteld', true); await btn(app, /^Leg Press/).click(); await expect(app.getByText('Toen was je ongesteld')).toHaveCount(0)
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 } }); await world.attach(c); const bo = await c.newPage(); await login(bo, 'bo@example.com'); await tab(bo, 'Profiel'); await bo.getByRole('switch', { name: /^Ongesteld/ }).click(); await tab(bo, 'Feed')
+  await bo.getByRole('link', { name: /Legday/ }).click(); await expect(bo.getByRole('heading', { name: 'Squat' })).toBeVisible(); await expect(bo.getByText(/ongesteld/i)).toHaveCount(0)
+  expect(await bo.evaluate(async () => { const name = (await indexedDB.databases()).find((d) => d.name!.startsWith('hatsa-'))!.name!; return new Promise((ok) => { const r = indexedDB.open(name); r.onsuccess = () => { const q = r.result.transaction('period_marks').objectStore('period_marks').count(); q.onsuccess = () => { r.result.close(); ok(q.result) } } }) })).toBe(0)
+})

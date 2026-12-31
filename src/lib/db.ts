@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
-import type { Comment, Exercise, JointSession, Local, Outing, Photo, Template, TemplateExercise, Workout, WorkoutExercise, WorkoutSet } from './types'
+import type { Comment, Exercise, JointSession, Local, Outing, PeriodMark, Photo, Template, TemplateExercise, Workout, WorkoutExercise, WorkoutSet } from './types'
 
-export type SyncTable = 'exercises' | 'templates' | 'template_exercises' | 'joint_sessions' | 'workouts' | 'workout_exercises' | 'workout_sets' | 'workout_photos' | 'external_activities' | 'comments'
+export type SyncTable = 'exercises' | 'templates' | 'template_exercises' | 'joint_sessions' | 'workouts' | 'workout_exercises' | 'workout_sets' | 'workout_photos' | 'external_activities' | 'comments' | 'period_marks'
 export type Row = Local & { id: string; client_updated_at?: string } & Record<string, unknown>
 
 /** De database op de telefoon. Eén per account, zodat accounts nooit door elkaar lopen. */
@@ -16,6 +16,7 @@ export class HatsaDb extends Dexie {
   workout_photos!: EntityTable<Photo & Local, 'id'>
   external_activities!: EntityTable<Outing & Local, 'id'>
   comments!: EntityTable<Comment & Local, 'id'>
+  period_marks!: EntityTable<PeriodMark & Local, 'id'>
   /** Foto's op opslagpad: nog te versturen én al opgehaald. */
   blobs!: Table<{ path: string; blob: Blob }, string>
   /** Verwijderingen die nog naar de server moeten. */
@@ -32,6 +33,7 @@ export class HatsaDb extends Dexie {
     })
     this.version(2).stores({ external_activities: 'id, user_id, started_at' })
     this.version(3).stores({ comments: 'id, workout_id, activity_id, _dirty' })
+    this.version(4).stores({ period_marks: 'id, _dirty' })
   }
 
   rows(name: SyncTable) { return this.table<Row, string>(name) }
@@ -53,7 +55,7 @@ export class HatsaDb extends Dexie {
   }
 
   async pending() {
-    const names: SyncTable[] = ['exercises', 'templates', 'template_exercises', 'joint_sessions', 'workouts', 'workout_exercises', 'workout_sets', 'workout_photos', 'comments']
+    const names: SyncTable[] = ['exercises', 'templates', 'template_exercises', 'joint_sessions', 'workouts', 'workout_exercises', 'workout_sets', 'workout_photos', 'comments', 'period_marks']
     const counts = await Promise.all([...names.map((n) => this.rows(n).where('_dirty').equals(1).count()), this.tombstones.count()])
     return counts.reduce((a, b) => a + b, 0)
   }

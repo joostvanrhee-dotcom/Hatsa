@@ -10,6 +10,7 @@ import { useAuth } from '../lib/auth'
 import { explain } from '../lib/errors'
 import { useOnline } from '../lib/online'
 import { avatarKey, setAvatar } from '../lib/avatars'
+import { setTracking, tracking } from '../lib/period'
 import { turnOff } from '../lib/push'
 import { shrink, square } from '../lib/photos'
 import { useStore, useSync } from '../lib/store'
@@ -88,6 +89,7 @@ export function Profile() {
       </section>
 
       <PushCard />
+      <PeriodCard />
       <ProfilePhoto />
       <OpeningPhoto />
       <Link className="secondary button" to="/garmin">Garmin</Link>
@@ -101,6 +103,13 @@ export function Profile() {
       {sync.pending > 0 && online && <button className="secondary" disabled={sync.state === 'busy'} onClick={() => void sync.run()}>Nu versturen</button>}
     </Screen>
   )
+}
+
+function PeriodCard() {
+  const { db } = useStore(), on = useLiveQuery(() => tracking(db), [db])
+  if (on === undefined || on === null) return null
+  return <label className="card switch"><span className="grow">Ongesteld bijhouden<small>Aan te vinken bij je training. Je ziet het terug bij de vorige keer. Alleen jij kunt dit zien.</small></span>
+    <input type="checkbox" role="switch" checked={on} onChange={(e) => void setTracking(db, e.target.checked)} /></label>
 }
 
 function ProfilePhoto() {

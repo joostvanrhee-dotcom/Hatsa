@@ -78,6 +78,8 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
   Elke minuut kijkt de database (pg_cron, `private.push_tick`) wat er klaarstaat en vraagt de functie op Cloudflare het te versleutelen en te versturen. Die functie bewaart niets. `functions/` gaat mee met elke publicatie.
   De sleutel maakt het systeem zelf; de geheime helft staat alleen in Supabase Vault. Raakt die kwijt, dan moet iedereen meldingen opnieuw aanzetten. Zelfde telregels als de streak: `push_remind` aanpassen als `COUNTED_SPORTS` verandert.
   Op de iPhone alleen vanaf het beginscherm (iOS 16.4 of nieuwer). Handtekening gecontroleerd bij Apple zelf. Migratie 0007 moet Joost nog draaien; tot die tijd is het onderdeel in Profiel verborgen.
+- Ongesteld (`0008_ongesteld.sql`, `src/lib/period.ts`): vinkje bij de eigen training, te zien bij "Vorige keer". Gevoelig: een eigen tabel die alleen de persoon zelf kan lezen, dus nooit tonen aan de ander of in feed, reacties of meldingen.
+  Zichtbaar na aanzetten in Profiel (keuze staat per telefoon in `meta`). Log je samen op de telefoon van de ander, dan is het daar niet te zien. Migratie 0008 moet Joost nog draaien; tot die tijd is het verborgen.
 
 ## Ontwerp
 Uitzondering op de ene accentkleur, op verzoek van Joost: groen en oranje voor de stand van een oefening tijdens een training.

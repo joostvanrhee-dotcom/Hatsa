@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { READY } from './comments'
+import { PERIOD_READY } from './period'
 import type { HatsaDb, Row, SyncTable } from './db'
 
 export type SyncState = 'idle' | 'busy' | 'offline' | 'error'
@@ -79,6 +80,7 @@ export class Sync {
     await this.insertOnly('joint_sessions', ['created_by'])
     for (const t of INCREMENTAL) await this.upsert(t)
     await this.upsert('comments')
+    await this.upsert('period_marks')
     await this.pushPhotos()
     await this.pushDeletes()
   }
@@ -167,10 +169,11 @@ export class Sync {
         try { await this.pullNew('external_activities', OUTING_COLUMNS + extra); break } catch (e) { if (e instanceof Unreachable || !extra) throw e }
       }
     } catch (e) { if (e instanceof Unreachable) throw e; console.warn('Activiteiten ophalen lukte niet', e) }
-    try {
-      await this.pullNew('comments')
-      if (!(await this.db.meta.get(READY))) await this.db.meta.put({ key: READY, value: '1' })
-    } catch (e) { if (e instanceof Unreachable) throw e; console.warn('Reacties ophalen lukte niet', e) } // zolang migratie 0006 niet gedraaid is
+    // Latere onderdelen staan pas aan als hun tabel er is (migratie 0006 en 0008)
+    for (const [name, key] of [['comments', READY], ['period_marks', PERIOD_READY]] as const) try {
+      await this.pullNew(name)
+      if (!(await this.db.meta.get(key))) await this.db.meta.put({ key, value: '1' })
+    } catch (e) { if (e instanceof Unreachable) throw e; console.warn(`Ophalen lukte niet: ${name}`, e) }
     await this.db.meta.put({ key: 'pulled', value: new Date().toISOString() })
   }
 
@@ -193,7 +196,7 @@ export class Sync {
     })
   }
 
-  private async pullNew(name: (typeof INCREMENTAL)[number] | 'external_activities' | 'comments', columns = '*') {
+  private async pullNew(name: (typeof INCREMENTAL)[number] | 'external_activities' | 'comments' | 'period_marks', columns = '*') {
     const key = `cursor-${name}`, table = this.db.rows(name)
     const cursor = (await this.db.meta.get(key))?.value
     const since = cursor ? new Date(Date.parse(cursor) - OVERLAP_MS).toISOString() : '1970-01-01T00:00:00Z'

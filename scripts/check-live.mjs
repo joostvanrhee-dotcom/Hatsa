@@ -14,10 +14,12 @@ const ping = await get('/rest/v1/rpc/ping', { method: 'POST', body: '{}' })
 check(ping.ok && (await ping.json()) === true, 'database antwoordt')
 
 const tables = ['profiles', 'exercises', 'templates', 'template_exercises', 'joint_sessions', 'workouts',
-  'workout_exercises', 'workout_sets', 'workout_photos', 'body_weights', 'external_activities', 'comments']
+  'workout_exercises', 'workout_sets', 'workout_photos', 'body_weights', 'external_activities', 'comments', 'period_marks']
 await Promise.all(tables.map(async (t) => {
   const r = await get(`/rest/v1/${t}?select=id&limit=1`)
   const body = await r.json().catch(() => ({}))
+  // Tot migratie 0008 is gedraaid bestaat deze tabel nog niet
+  if (t === 'period_marks' && body.code === 'PGRST205') return console.log('later', 'ongesteld: migratie 0008 is nog niet gedraaid')
   check((r.status === 401 || r.status === 403) && body.code === '42501', `${t} is dicht voor bezoekers`)
 }))
 
