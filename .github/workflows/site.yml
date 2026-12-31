@@ -48,6 +48,7 @@ jobs:
     steps:
       - name: Sleutel aanwezig?
         run: test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::De sleutel CLOUDFLARE_API_TOKEN ontbreekt bij de secrets van deze repository."; exit 1; }
+      - uses: actions/checkout@v7 # voor functions/, die wrangler samen met de site publiceert
       - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - uses: actions/download-artifact@v8

@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, useSyncExterna
 import { useAuth } from './auth'
 import { refreshAvatar } from './avatars'
 import { HatsaDb } from './db'
+import { refresh } from './push'
 import { fetchRoutes } from './routes'
 import { supabase } from './supabase'
 import { Sync } from './sync'
@@ -36,6 +37,8 @@ export function StoreProvider({ userId, children }: { userId: string; children: 
       window.removeEventListener('online', wake); document.removeEventListener('visibilitychange', wake)
     }
   }, [db, sync])
+
+  useEffect(() => { void refresh(db).catch(() => {}) }, [db])
 
   const { profiles } = useAuth()
   useEffect(() => { for (const p of profiles) void refreshAvatar(db, p.id).catch(() => {}) }, [db, profiles])

@@ -5,5 +5,5 @@
     "noUnusedLocals": true, "noUnusedParameters": true, "skipLibCheck": true,
     "isolatedModules": true, "types": ["vite/client", "vite-plugin-pwa/react", "node"]
   },
-  "include": ["src", "tests", "*.config.ts"]
+  "include": ["functions", "src", "tests", "*.config.ts"]
 }

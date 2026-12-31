@@ -29,12 +29,12 @@ const supabaseStub = `
   create function cron.schedule(name text, at text, command text) returns bigint language sql as $$ select 1::bigint $$;
   create type extensions.http_header as (field varchar, value varchar);
   create type extensions.http_request as (method varchar, uri varchar, headers extensions.http_header[], content_type varchar, content varchar);
-  create table extensions.calls (n serial, method text, uri text, auth text);
+  create table extensions.calls (n serial, method text, uri text, auth text, body text);
   create table extensions.answers (match text primary key, status integer, content text);
   create function extensions.http_set_curlopt(a varchar, b varchar) returns boolean language plpgsql as $$ begin if a <> 'CURLOPT_TIMEOUT_MS' then raise exception 'onbekende optie'; end if; return true; end $$;
   create function extensions.http(r extensions.http_request) returns table (status integer, content text) language plpgsql as $$ begin
     if r.method = 'POST' and (r.content is null or r.content_type is null) then raise exception 'http_request.content is NULL'; end if;
-    insert into extensions.calls (method, uri, auth) values (r.method, r.uri, (r.headers)[1].value);
+    insert into extensions.calls (method, uri, auth, body) values (r.method, r.uri, (r.headers)[1].value, r.content);
     return query select a.status, a.content from extensions.answers a where r.uri like '%' || a.match || '%' limit 1;
     if not found then raise exception 'timeout met geheim %', (r.headers)[1].value; end if;
   end $$;

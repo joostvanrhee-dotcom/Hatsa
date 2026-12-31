@@ -24,7 +24,7 @@ export default defineConfig({
       registerType: 'prompt', // nooit ongevraagd herladen tijdens een training
       injectRegister: false,
       includeAssets: ['apple-touch-icon.png', 'favicon-32.png', 'icon.svg'],
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'], navigateFallback: `${base}index.html`, cleanupOutdatedCaches: true },
+      workbox: { importScripts: ['push-sw.js'], globPatterns: ['**/*.{js,css,html,woff2}'], globIgnores: ['push-sw.js'], navigateFallback: `${base}index.html`, cleanupOutdatedCaches: true },
       manifest: {
         id: base, name: 'Hatsa!', short_name: 'Hatsa!', lang: 'nl',
         description: 'Trainingen loggen en vooruitgang zien.',

@@ -348,3 +348,35 @@ test('melding bij een training: Terug gaat weer naar Meldingen', async ({ app, w
   await world.db.exec(`insert into workouts (id, user_id, created_by, title, started_at, ended_at) values ('20000000-0000-4000-8000-000000000001', '${A}', '${A}', 'Legday', now() - interval '2 hours', now() - interval '1 hour'); insert into comments (id, user_id, workout_id, body) values ('20000000-0000-4000-8000-000000000002', '${B}', '20000000-0000-4000-8000-000000000001', 'Sterk')`)
   await login(app); await tab(app, 'Meldingen'); await app.getByRole('link', { name: /reageerde bij Legday/ }).click(); await expect(app.getByText('Sterk')).toBeVisible(); await btn(app, 'Terug').click(); await expect(app.getByRole('heading', { name: 'Meldingen' })).toBeVisible()
 })
+
+test('telefoonmeldingen: aanzetten, instellen, proefmelding en uitzetten', async ({ app, world }) => {
+  // De bezorgdienst zelf bestaat niet in een testbrowser; toestemming en aanmelding zijn nagebootst
+  const make = () => { const w = window as any
+    w.sub = null; const fake = { endpoint: 'https://web.push.apple.com/test', toJSON: () => ({ keys: { p256dh: 'B' + 'a'.repeat(86), auth: 'c'.repeat(22) } }), unsubscribe: async () => { w.sub = null; return true } }
+    PushManager.prototype.getSubscription = async () => w.sub; PushManager.prototype.subscribe = async () => (w.sub = fake) as any
+    w.answer = 'denied'; Notification.requestPermission = async () => w.answer }
+  await app.addInitScript(make); const card = app.getByRole('region', { name: 'Meldingen op deze telefoon' }), n = (q = 'true') => world.n('private.push_devices', q)
+  await login(app); await tab(app, 'Profiel'); await expect(app.getByRole('heading', { name: 'Profielfoto' })).toBeVisible(); await expect(card).toHaveCount(0) // sleutel nog niet klaar
+  await world.db.exec(`insert into private.push_key (public_key, secret_id) values ('B${'k'.repeat(86)}', gen_random_uuid())`); await tab(app, 'Feed'); await tab(app, 'Profiel')
+  await card.getByRole('button', { name: 'Meldingen aanzetten' }).click(); await expect(card.getByText(/geen toestemming/)).toBeVisible(); expect(await n()).toBe(0)
+  await app.evaluate(() => { (window as any).answer = 'granted' }); await card.getByRole('button', { name: 'Meldingen aanzetten' }).click(); await expect(card.getByText(/Staan aan/)).toBeVisible(); expect(await n(`user_id = '${A}'`)).toBe(1)
+  await card.scrollIntoViewIfNeeded(); await shot(app, 'telefoonmeldingen'); await card.getByLabel('Na hoeveel dagen').selectOption('5 dagen'); await card.getByLabel('Om hoe laat').selectOption('20.00 uur'); await card.getByRole('switch', { name: 'Reacties van de ander' }).click()
+  await expect.poll(() => world.n('private.push_settings', 'days = 5 and hour = 20 and remind and not comments')).toBe(1)
+  await card.getByRole('button', { name: 'Proefmelding sturen' }).click(); await expect(card.getByText(/Verstuurd/)).toBeVisible(); expect(await world.n('private.push_queue')).toBe(1); await card.getByRole('button', { name: 'Proefmelding sturen' }).click(); await expect(card.getByText(/Wacht even/)).toBeVisible()
+  await app.setViewportSize({ width: 320, height: 568 }); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await card.getByRole('button', { name: 'Uitzetten op deze telefoon' }).click(); await expect(card.getByRole('button', { name: 'Meldingen aanzetten' })).toBeVisible(); expect(await n()).toBe(0)
+  // Uitloggen meldt de telefoon ook af
+  await card.getByRole('button', { name: 'Meldingen aanzetten' }).click(); await expect.poll(() => n()).toBe(1); await btn(app, 'Uitloggen').click(); await expect(app.getByLabel('E-mail')).toBeVisible(); expect(await n()).toBe(0)
+})
+
+test('melding komt binnen in de service worker, en een tik opent het juiste scherm zonder herladen', async ({ app, context }) => {
+  await context.grantPermissions(['notifications']); const cdp = await context.newCDPSession(app); let id = ''
+  cdp.on('ServiceWorker.workerRegistrationUpdated', (e) => { for (const r of e.registrations) if (!r.isDeleted) id = r.registrationId }); await cdp.send('ServiceWorker.enable')
+  await login(app); await app.waitForFunction(() => navigator.serviceWorker.ready.then((r) => r.active?.state === 'activated')); await expect.poll(() => id).not.toBe('')
+  const shown = () => app.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((x) => ({ title: x.title, body: x.body, path: x.data.path })))
+  await cdp.send('ServiceWorker.deliverPushMessage', { origin: 'http://localhost:4173', registrationId: id, data: JSON.stringify({ title: 'Bo reageerde bij Legday', body: 'Knap', path: '/meldingen', tag: '1' }) })
+  await expect.poll(shown).toEqual([{ title: 'Bo reageerde bij Legday', body: 'Knap', path: '/meldingen' }])
+  await cdp.send('ServiceWorker.deliverPushMessage', { origin: 'http://localhost:4173', registrationId: id, data: 'onzin' }); await expect.poll(async () => (await shown()).length).toBe(2)
+  await app.evaluate(() => { (window as any).same = true }); const say = (open: string) => app.evaluate((open) => { navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { open } })) }, open)
+  await say('//evil.example'); await say('/trainen'); await expect(app.getByRole('heading', { name: 'Trainen' })).toBeVisible(); expect(await app.evaluate(() => (window as any).same)).toBe(true)
+})

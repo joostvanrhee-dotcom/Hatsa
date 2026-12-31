@@ -60,7 +60,7 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 - Profielfoto (`src/lib/avatars.ts`): afgeschermde opslag, `<account>/profiel/`, nieuwste telt, geen kolom in de database. Instellen kan alleen online.
 - Afvinken tijdens een training: groen is afgevinkt, oranje is begonnen. Staat alleen op de telefoon (`meta`, `klaar-<id>`), verdwijnt bij het afronden.
 - Streak en overzichten (`src/lib/overview.ts`): welke sporten meetellen staat alleen in `COUNTED_SPORTS`. Een lopende maand of jaar wordt vergeleken met hetzelfde deel van de vorige.
-- Meldingen (`src/lib/recap.ts`, `screens/Notices.tsx`): op verzoek van Joost een eigen tab, met per afgelopen maand een overzicht op `/maand/jjjj-mm`. Alleen in de app, geen pushmeldingen.
+- Meldingen (`src/lib/recap.ts`, `screens/Notices.tsx`): op verzoek van Joost een eigen tab, met per afgelopen maand een overzicht op `/maand/jjjj-mm`.
   Berekend op de telefoon uit de trainingen zelf. Alleen de laatst afgelopen maand kan ongelezen zijn; gelezen staat per telefoon in `meta` (`gelezen-<maand>`).
 - De regel "Tijd: ... bekend van ..." in Stats is op verzoek van Joost weg; niet terugzetten.
 - Garmin (`supabase/migrations/0003_garmin.sql`): officiële Garmin Connect Personal API. De database haalt elk kwartier op met pg_cron en de http-extensie, zonder aparte server.
@@ -74,12 +74,16 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
   Tijd is zonder pauzes, net als bij Garmin. Vergeleken met echte horlogebestanden: hooguit een seconde verschil. Migratie 0005 is gedraaid op 31-12-2026; die dus nooit meer wijzigen.
 - Reacties (`0006_reacties.sql`, `src/lib/comments.ts`, `components/Comments.tsx`): op verzoek van Joost, onder elke training en activiteit. Elke reactie van de ander geeft een melding; gelezen staat per telefoon in `meta`.
   Een reactie is niet te wijzigen, wel te verwijderen; dan wist de database ook de tekst. De app toont reacties pas als ophalen lukt (`meta`, `reacties-aan`). Migratie 0006 is gedraaid op 31-12-2026; die dus nooit meer wijzigen.
+- Telefoonmeldingen (`0007_meldingen.sql`, `functions/api/push.ts`, `public/push-sw.js`, `src/lib/push.ts`, `components/PushCard.tsx`): op verzoek van Joost. Herinnering na een aantal dagen zonder training, en reacties van de ander.
+  Elke minuut kijkt de database (pg_cron, `private.push_tick`) wat er klaarstaat en vraagt de functie op Cloudflare het te versleutelen en te versturen. Die functie bewaart niets. `functions/` gaat mee met elke publicatie.
+  De sleutel maakt het systeem zelf; de geheime helft staat alleen in Supabase Vault. Raakt die kwijt, dan moet iedereen meldingen opnieuw aanzetten. Zelfde telregels als de streak: `push_remind` aanpassen als `COUNTED_SPORTS` verandert.
+  Op de iPhone alleen vanaf het beginscherm (iOS 16.4 of nieuwer). Handtekening gecontroleerd bij Apple zelf. Migratie 0007 moet Joost nog draaien; tot die tijd is het onderdeel in Profiel verborgen.
 
 ## Ontwerp
 Uitzondering op de ene accentkleur, op verzoek van Joost: groen en oranje voor de stand van een oefening tijdens een training.
 Rustig, zakelijk, licht. Kleuren en maten alleen in `src/styles.css`. Geen schaduwen, verlopen, emoji, badges of
 hoofdletterlabels. Per scherm één hoofdzaak. Invoervelden minstens 16 px. Niet bouwen: doelen, rusttimer,
-voorgestelde gewichten, PR-meldingen, competitie, pushmeldingen, likes en 1RM (ook niet geschat).
+voorgestelde gewichten, PR-meldingen, competitie, likes en 1RM (ook niet geschat).
 
 Lopende training: doorlopende blauwe balk boven het menu (`SessionBar.tsx`), tekst van Joost. Niet in de training zelf; staat stil als de telefoon minder beweging vraagt.
 
