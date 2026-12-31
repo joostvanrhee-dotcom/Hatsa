@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { goingBack } from '../lib/motion'
 import { notices } from '../lib/recap'
 import { useStore } from '../lib/store'
 
@@ -52,7 +53,7 @@ export const Empty = ({ title, children }: { title: string; children: ReactNode 
 
 export function Back({ to }: { to?: string }) {
   const go = useNavigate()
-  return <button type="button" className="text back" onClick={() => (to ? go(to) : window.history.length > 1 ? go(-1) : go('/'))}>Terug</button>
+  return <button type="button" className="text back" onClick={() => { goingBack(); if (to) go(to); else if (window.history.length > 1) go(-1); else go('/') }}>Terug</button>
 }
 
 /** Vraagt bevestiging voor iets dat je niet zomaar terugdraait. */

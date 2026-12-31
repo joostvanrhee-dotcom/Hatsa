@@ -300,3 +300,17 @@ test('meldingen: overzicht van de afgelopen maand, met stip tot je hem opent', a
   await btn(app, 'Bo').click(); await expect(app.getByText('Niets gelogd')).toBeVisible(); await btn(app, 'Terug').click(); await expect(app.getByRole('link', { name: 'Overzicht van november 2026', exact: true })).toBeVisible()
   await app.reload(); await expect(app.getByRole('heading', { name: 'Meldingen' })).toBeVisible(); await expect(dot).toHaveCount(0); await app.goto('/#/maand/2026-12'); await expect(app.getByText(/zodra de maand voorbij is/)).toBeVisible()
 })
+
+test('beweging: scherm schuift en alleen het nieuwe vinkje tekent zichzelf', async ({ app }) => {
+  await login(app); await expect(app.getByRole('navigation')).toBeVisible(); await app.waitForTimeout(700)
+  await app.evaluate(() => { const w = window as any; w.moves = []; addEventListener('animationstart', (e) => { if (e.animationName !== 'ticker') w.moves.push(e.animationName) }, true) })
+  const seen = () => app.evaluate(() => (window as any).moves.splice(0) as string[]), still = () => app.waitForTimeout(700)
+  await tab(app, 'Stats'); await still(); expect(await seen()).toEqual(['verder']); await tab(app, 'Trainen'); await still(); expect(await seen()).toEqual(['terug'])
+  await app.goBack(); await still(); expect(await seen()).toEqual([])
+  await start(app, /^Legday/); await still(); await seen(); await val(app, 'kg').fill('60'); await val(app, 'reps').fill('8'); await btn(app, 'Set 1 opslaan').click(); await still(); expect(await seen()).toEqual(['teken'])
+  await btn(app, 'Set 2 opslaan').click(); await still(); expect(await seen()).toEqual(['teken']); await expect(app.locator('.draw')).toHaveCount(1)
+  // Een andere oefening openen en terug: niets tekent opnieuw
+  await btn(app, /^Leg Press/).click(); await btn(app, /^Squat/).click(); await still(); expect(await seen()).toEqual([])
+  await app.emulateMedia({ reducedMotion: 'reduce' }); await btn(app, 'Set 3 opslaan').click(); await tab(app, 'Feed'); await still(); expect(await seen()).toEqual([])
+  await app.setViewportSize({ width: 320, height: 568 }); await app.emulateMedia({ reducedMotion: 'no-preference' }); await tab(app, 'Profiel'); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})

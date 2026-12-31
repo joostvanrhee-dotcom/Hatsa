@@ -136,7 +136,7 @@ function ExerciseCard({ item, before, count, next, menu, state, onSaved, onTick,
 }) {
   const { db } = useStore(), name = useNames(), { exercise: e, sets } = item, word = setWord(e.kind)
   const [editing, setEditing] = useState<string | null>(null), [extra, setExtra] = useState(false), [draft, setDraft] = useState<SetValues | null>(null)
-  const lock = useRef(false)
+  const lock = useRef(false), [drawn, setDrawn] = useState<number | null>(null) // het vinkje dat zichzelf tekent
   const adding = editing === null && (sets.length < count || extra), edited = sets.find((s) => s.id === editing)
   const values = draft ?? (edited ? valuesOf(edited) : suggest(e.kind, sets.length, sets, before))
   const fields = fieldsFor(e), ready = complete(e, values)
@@ -146,6 +146,7 @@ function ExerciseCard({ item, before, count, next, menu, state, onSaved, onTick,
     // Dubbeltikken mag geen tweede set opleveren
     if (lock.current || !ready) return
     lock.current = true; setTimeout(() => { lock.current = false }, 500)
+    setDrawn(edited ? sets.indexOf(edited) : sets.length)
     await saveSet(db, item, values, edited?.id)
     setEditing(null); setExtra(false); setDraft(null); onSaved(!edited)
   }
@@ -167,13 +168,13 @@ function ExerciseCard({ item, before, count, next, menu, state, onSaved, onTick,
         {sets.map((s, i) => s.id === editing ? form : (
           <li key={s.id}><button className="set done" onClick={() => setEditing(s.id)} aria-label={`${word} ${i + 1}, ${setText(e.kind, s)}, gelogd, tik om te wijzigen`}>
             <span>{i + 1}</span><span className="grow">{setText(e.kind, s)}{s.entered_by !== db.userId && <small>Ingevoerd door {name(s.entered_by)}</small>}</span>
-            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4 8-9" /></svg></button></li>))}
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path className={i === drawn ? 'draw' : ''} pathLength={1} d="M4 10.5l4 4 8-9" /></svg></button></li>))}
         {adding && form}
         {upcoming.map((i) => <li key={i} className="set"><span>{i + 1}</span><span className="grow">{ready && setText(e.kind, suggest(e.kind, i, [...sets, ...Array(i - sets.length).fill(values)], before))}</span></li>)}
       </ol>
       {edited ? <><button className="primary" disabled={!ready} onClick={save}>{word} opslaan</button>
         <div className="pair"><button className="secondary" onClick={() => setEditing(null)}>Annuleren</button>
-          <button className="secondary" onClick={() => { void remove(db, 'workout_sets', edited.id); setEditing(null) }}>{word} verwijderen</button></div></>
+          <button className="secondary" onClick={() => { setDrawn(null); void remove(db, 'workout_sets', edited.id); setEditing(null) }}>{word} verwijderen</button></div></>
         : adding ? <><button className="primary" disabled={!ready} onClick={save}>{word} {sets.length + 1} opslaan</button>
           {onTick && sets.length > 0 && <button className="secondary" onClick={calm(onTick)}>Oefening afvinken</button>}</>
         : <>{onTick && state === 'busy' ? <button className="primary" onClick={calm(onTick)}>Oefening afvinken</button> : next && <button className="primary" onClick={calm(next.go)}>{next.label}</button>}

@@ -1,10 +1,11 @@
-import { useEffect } from 'react'
-import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { useLayoutEffect, useRef } from 'react'
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { Opening } from './components/Opening'
 import { SessionBar } from './components/SessionBar'
 import { TabBar } from './components/ui'
 import { AuthProvider, useAuth } from './lib/auth'
+import { direction, wasTapped } from './lib/motion'
 import { StoreProvider } from './lib/store'
 import { ExerciseEdit, Exercises } from './screens/Exercises'
 import { Garmin } from './screens/Garmin'
@@ -20,9 +21,18 @@ import { Stats } from './screens/Stats'
 import { TemplateEdit } from './screens/TemplateEdit'
 import { Train } from './screens/Train'
 
-function ScrollTop() {
-  const { pathname } = useLocation()
-  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+/** Nieuw scherm: bovenaan beginnen en rustig in beeld schuiven (zie `data-move` in styles.css). */
+function ScreenChange() {
+  const { pathname } = useLocation(), type = useNavigationType(), before = useRef(pathname)
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+    const page = document.documentElement, move = direction(before.current, pathname, type === 'POP', wasTapped())
+    before.current = pathname
+    if (!move) { delete page.dataset.move; return }
+    page.dataset.move = move
+    const done = setTimeout(() => { delete page.dataset.move }, 600)
+    return () => clearTimeout(done)
+  }, [pathname])
   return null
 }
 
@@ -31,7 +41,7 @@ function Shell() {
   if (!userId) return <Login />
   return (
     <StoreProvider key={userId} userId={userId}><HashRouter>
-      <ScrollTop />
+      <ScreenChange />
       <Opening />
       <Routes>
         <Route path="/" element={<Feed />} />
