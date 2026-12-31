@@ -6,13 +6,28 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 
 ## Stand
 - Fase 1 (basis): gebouwd, gekoppeld aan de echte Supabase (migratie 0001 gedraaid op 30-12-2026). Inloggen op de iPhones moet Joost nog bevestigen.
-- Fase 2 (loggen): begin met feed, logscherm en stats met voorbeelddata tonen en Joosts reactie verwerken.
-- Fase 3 (inzicht, import, export), daarna fase 4 (Garmin, pas als Joost het zegt).
+- Fase 2 (loggen) en de import: gebouwd en getest. Migratie 0002 is gedraaid op 30-12-2026; die dus nooit meer wijzigen.
+- Fase 3 stap 1 (statspagina: kracht, cardio, totalen): gebouwd. Stap 2 (streak, kalender, maand- en jaaroverzicht): gebouwd. Staat sinds 30-12-2026 bovenaan Stats, op verzoek van Joost; de grafieken staan eronder bij Vooruitgang.
+- Handmatig invoeren (gewicht, hardlopen, fietsen) en export: vervallen, keuze van Joost op 30-12-2026. Niet bouwen.
+- Fase 4 (Garmin): gebouwd in migratie 0003 en scherm `/garmin`. Migratie 0003 is gedraaid op 30-12-2026; die dus nooit meer wijzigen. Joost heeft gekoppeld; zijn sleutel verloopt eind december 2027.
+
+## Open eindjes (30-12-2026)
+- Bevestigen: heeft Mar een account en staan de twee eigen sjablonen daar ook? Zo niet: account maken, dan `prive/trainingen-mar.sql` nog eens draaien (geeft niets dubbel).
+- Bevestigen: inloggen en een hele training loggen op beide iPhones, ook met slecht bereik. Nooit op een echte iPhone getest.
+- Import van Mars oude trainingen: alleen met akkoord en vanuit het eigen account. Is alles binnen, dan de kopie van de chat in `prive/` wissen, na bevestiging van Joost.
+- Reservekopie van de trainingen: bestaat nog niet, en gratis Supabase heeft geen back-ups. Eerste volgende bouwstap; vooraf met Joost kiezen waar de kopie komt.
+- Publiceren via GitHub: wacht op de Cloudflare-sleutel van Joost. Daarna pull request 2 samenvoegen, controleren, en GitHub Pages uitzetten.
+- `database-controle.yml` draait weer sinds 31-12-2026; nagaan of dat echt zes keer per dag gebeurt.
+- Garmin: niet nagegaan of de hele geschiedenis binnen is. Sleutel vernieuwen in december 2027.
+- Oude GitHub-projecten opruimen: pas na het ticket, en per project bevestigen.
 
 ## Techniek
-- Vite, React, TypeScript, HashRouter. Live: https://joostvanrhee-dotcom.github.io/Hatsa/ (hoofdletter telt).
+- Vite, React, TypeScript, HashRouter. Live: https://hatsa.pages.dev/
 - `npm test` (database en beveiliging, PGlite), `npm run test:e2e` (schermen, Chrome), `npm run build`. Node 22.12 of hoger.
-- Merge naar `main` publiceert automatisch (`site.yml`), alleen als alle tests slagen.
+- Verdeling (keuze van Joost op 31-12-2026): code en tests op GitHub, de app op Cloudflare Pages (project `hatsa`), gegevens in Supabase.
+- Een merge naar `main` test, bouwt en publiceert naar Cloudflare (`site.yml`), alleen als alles slaagt. Nodig: secrets `CLOUDFLARE_API_TOKEN` (maakt Joost zelf) en `CLOUDFLARE_ACCOUNT_ID`.
+  Reserve, bijvoorbeeld als Actions hangt zoals op 30-12-2026: `npm run publiceren` vanaf de Mac.
+- Het adres staat in `HATSA_BASE`, standaard `/`. Het oude adres op github.io toont nog een oude versie en moet uit.
 - Migraties in `supabase/migrations`, oplopend genummerd. Joost plakt ze in de SQL Editor. Een gedraaide migratie
   nooit meer wijzigen; nooit bestaande sessies wissen. Nieuwe tabel: ook RLS, expliciete grants en `check-live.mjs` bijwerken.
 
@@ -30,13 +45,42 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
   geplande taken in openbare repositories uit na 60 dagen zonder repository-activiteit. Joost moet hem dan weer aanzetten.
 - localStorage wordt gedeeld met andere sites onder joostvanrhee-dotcom.github.io; gebruik altijd het voorvoegsel `hatsa-`.
 
+- Lokale database per account (`hatsa-<uid>`, Dexie). `src/lib/sync.ts` verstuurt en haalt op; uitloggen kan pas als alles verstuurd is.
+- Import (`src/lib/importer.ts`): vaste id's per bestand en datum, dus nooit dubbel. Twijfelregels (`check`) gaan alleen mee na aanvinken.
+  Iedereen importeert in het eigen account. Zonder bekende duur (`minutes`) zijn begin en eind gelijk: dan toont de app geen duur. Terugdraaien via `import_batch`.
+- `assisted_reps`: gewicht is hulp, dus lager is sterker. Telt niet mee in volume; let hierop bij de grafieken van fase 3.
+- Oude squats, RDL's en rows staan als totaal inclusief stang van 20 kg. Hip thrust is een machine, zonder stang.
+- Sets uit de import kunnen `reps` null hebben: onbekend, niet nul.
+- Schermtests draaien tegen `tests/fakeSupabase.ts`, een nagebootste server op de echte migraties.
+
+- Vooruitgang (`src/lib/progress.ts`) vergelijkt de eerste en laatste keer in de gekozen periode: gewicht, dan reps, dan volume. Eén keer telt niet mee.
+
+- Oefening aanpassen (`src/lib/exercises.ts`): gelogde sets veranderen nooit. Een standaardoefening krijgt een eigen versie; bij een andere manier van loggen
+  blijven oude sets bij de oude versie, bij alleen een andere naam of spiergroep verhuist de eigen geschiedenis mee. Eigen sjablonen gaan altijd mee.
+- Profielfoto (`src/lib/avatars.ts`): afgeschermde opslag, `<account>/profiel/`, nieuwste telt, geen kolom in de database. Instellen kan alleen online.
+- Afvinken tijdens een training: groen is afgevinkt, oranje is begonnen. Staat alleen op de telefoon (`meta`, `klaar-<id>`), verdwijnt bij het afronden.
+- Streak en overzichten (`src/lib/overview.ts`): welke sporten meetellen staat alleen in `COUNTED_SPORTS`. Een lopende maand of jaar wordt vergeleken met hetzelfde deel van de vorige.
+- De regel "Tijd: ... bekend van ..." in Stats is op verzoek van Joost weg; niet terugzetten.
+- Garmin (`supabase/migrations/0003_garmin.sql`): officiële Garmin Connect Personal API. De database haalt elk kwartier op met pg_cron en de http-extensie, zonder aparte server.
+  Sleutel en token staan in Supabase Vault en zijn via geen enkele functie op te vragen. Er wordt geen naam of plaatsnaam bewaard; de route wel, sinds migratie 0004. De sleutel verloopt na hooguit een jaar.
+  Voorwaarden: sleutel alleen voor Joost, in een eigen app; nooit delen. Veldnamen (`activityId`, `startTimeGMT`, `activityType.typeKey`) staan niet in Garmins documentatie; bij `format` als fout daar beginnen.
+- `external_activities` heet in de app Outing. Hardlopen en fietsen tellen voor de streak, wandelen niet. Krachttraining uit Garmin blijft verborgen (`IN_GYM`), want die staat al in Hatsa!.
+- Route en kaartje (`0004_routes.sql`, `src/lib/route.ts`, `routes.ts`, `RouteMap.tsx`): keuze van Joost op 30-12-2026, zichtbaar voor hen allebei. De database haalt het originele bestand op, de telefoon van de
+  eigenaar leest de route eruit en bewaart een vereenvoudigde lijn. `route`: null = nog niet opgehaald, leeg = geen gps. Kaart van OpenStreetMap: bronvermelding en `referrerPolicy` op de tegels zijn verplicht, niets vooraf ophalen.
+  De kaartdienst ziet welk gebied wordt bekeken, nooit de route. Migratie 0004 is gedraaid op 30-12-2026; die dus nooit meer wijzigen. Joost ziet de kaartjes met zijn echte routes.
+
 ## Ontwerp
+Uitzondering op de ene accentkleur, op verzoek van Joost: groen en oranje voor de stand van een oefening tijdens een training.
 Rustig, zakelijk, licht. Kleuren en maten alleen in `src/styles.css`. Geen schaduwen, verlopen, emoji, badges of
 hoofdletterlabels. Per scherm één hoofdzaak. Invoervelden minstens 16 px. Niet bouwen: doelen, rusttimer,
 voorgestelde gewichten, PR-meldingen, competitie, pushmeldingen, likes, reacties en 1RM (ook niet geschat).
 
+## Openingsfoto
+Grappige foto met bijschrift, te kiezen in Profiel. Verschijnt 2,5 seconde bij het opstarten en is dan weg (keuze van Joost); tikken sluit hem.
+Niet tijdens een lopende training, nooit op het openbare inlogscherm. De nieuwste van de twee profielen telt.
+
 ## Privacy
-Nooit in de repository: trainingsdata, foto's, WhatsApp-export, geheime sleutels. De repository is openbaar.
+Nooit in de repository: trainingsdata, foto's, WhatsApp-export, geheime sleutels. Alles daarvan staat in `prive/` (niet in git). De repository is openbaar.
 
 ## Naam
 De app heet **Hatsa!**, met uitroepteken (keuze van Joost). Schrijf dat zo in de app en in berichten. In webadressen en bestandsnamen blijft het `Hatsa`.

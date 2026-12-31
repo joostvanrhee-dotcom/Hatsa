@@ -21,7 +21,7 @@ export function Login() {
 
   return (
     <main className="login">
-      <img src="/Hatsa/icon.svg" alt="" width="72" height="72" />
+      <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="72" height="72" />
       <h1>Hatsa!</h1>
       {isConfigured ? (
         <form className="card" onSubmit={submit}>

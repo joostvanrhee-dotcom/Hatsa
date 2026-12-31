@@ -20,6 +20,26 @@ const supabaseStub = `
   grant all on storage.objects to anon, authenticated;
   create function storage.foldername(name text) returns text[] language sql immutable as
     $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
+  -- Kluis, planner en internet: genoeg om de Garmin-koppeling na te spelen
+  create schema vault; create schema cron; create schema extensions;
+  create table vault.secrets (id uuid primary key default gen_random_uuid(), name text unique, secret text);
+  create view vault.decrypted_secrets as select id, name, secret as decrypted_secret from vault.secrets;
+  create function vault.create_secret(new_secret text, new_name text) returns uuid language sql as $$ insert into vault.secrets (secret, name) values ($1, $2) returning id $$;
+  create function vault.update_secret(secret_id uuid, new_secret text) returns void language sql as $$ update vault.secrets set secret = $2 where id = $1 $$;
+  create function cron.schedule(name text, at text, command text) returns bigint language sql as $$ select 1::bigint $$;
+  create type extensions.http_header as (field varchar, value varchar);
+  create type extensions.http_request as (method varchar, uri varchar, headers extensions.http_header[], content_type varchar, content varchar);
+  create table extensions.calls (n serial, method text, uri text, auth text);
+  create table extensions.answers (match text primary key, status integer, content text);
+  create function extensions.http_set_curlopt(a varchar, b varchar) returns boolean language plpgsql as $$ begin if a <> 'CURLOPT_TIMEOUT_MS' then raise exception 'onbekende optie'; end if; return true; end $$;
+  create function extensions.http(r extensions.http_request) returns table (status integer, content text) language plpgsql as $$ begin
+    if r.method = 'POST' and (r.content is null or r.content_type is null) then raise exception 'http_request.content is NULL'; end if;
+    insert into extensions.calls (method, uri, auth) values (r.method, r.uri, (r.headers)[1].value);
+    return query select a.status, a.content from extensions.answers a where r.uri like '%' || a.match || '%' limit 1;
+    if not found then raise exception 'timeout met geheim %', (r.headers)[1].value; end if;
+  end $$;
+  -- het echte antwoord is binair; hier staat het als base64 in de tabel
+  create function extensions.text_to_bytea(data text) returns bytea language sql as $$ select decode(data, 'base64') $$;
   alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
   alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
 `
@@ -40,7 +60,7 @@ async function build(opts: { usersBefore?: boolean }) {
     ('${A}', 'anna.test@example.com', '{}'), ('${B}', 'b@example.com', '{"name":"Bo"}')`)
   if (opts.usersBefore) await addUsers()
   const dir = new URL('../../supabase/migrations/', import.meta.url)
-  for (const f of readdirSync(dir).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8'))
+  for (const f of readdirSync(dir).sort()) await db.exec(readFileSync(new URL(f, dir), 'utf8').replace(/^create extension .*$/gm, ''))
   if (!opts.usersBefore) await addUsers()
   return db
 }
