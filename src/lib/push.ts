@@ -1,7 +1,7 @@
 import type { HatsaDb } from './db'
 import { supabase } from './supabase'
 
-export type PushStatus = { key: string | null; on: boolean; remind: boolean; days: number; hour: number; comments: boolean }
+export type PushStatus = { key: string | null; on: boolean; remind: boolean; days: number; hour: number; comments: boolean; /** Ontbreekt tot migratie 0011 is gedraaid. */ workouts?: boolean }
 /** Sleutel waarmee deze telefoon is aangemeld; staat alleen als meldingen hier aan staan. */
 const ON = 'push-aan'
 
@@ -43,5 +43,5 @@ export async function refresh(db: HatsaDb) {
   if (!key || support() !== 'ok' || Notification.permission !== 'granted') return
   await register(db, (await current()) ?? (await subscribe(key)), key)
 }
-export const save = (s: PushStatus) => must(supabase.rpc('push_set', { p_remind: s.remind, p_days: s.days, p_hour: s.hour, p_comments: s.comments }))
+export const save = (s: PushStatus) => must(supabase.rpc('push_set', { p_remind: s.remind, p_days: s.days, p_hour: s.hour, p_comments: s.comments, ...(s.workouts === undefined ? {} : { p_workouts: s.workouts }) }))
 export const test = async () => must(supabase.rpc('push_test', { p_endpoint: (await current())?.endpoint ?? '' }))
