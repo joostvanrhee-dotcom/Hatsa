@@ -265,3 +265,17 @@ test('het menu laat altijd één geopende tab zien, ook op onderliggende scherme
   for (const [path, name] of [['overzicht', 'Stats'], ['garmin', 'Profiel'], ['oefeningen', 'Trainen']]) { await app.goto(`/#/${path}`); await expect(open).toHaveText(name) }
   await app.setViewportSize({ width: 320, height: 568 }); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320); await expect(app.locator('.tabbar')).toBeInViewport({ ratio: 1 }); await shot(app, 'menusmal')
 })
+
+test('lopende training: doorlopende balk op elk scherm, behalve in de training zelf', async ({ app }) => {
+  await login(app); const bar = app.getByRole('link', { name: 'Sessie bezig, terug naar je training' }), x = () => app.locator('.ticker > div').evaluate((e) => e.getBoundingClientRect().x)
+  await expect(bar).toHaveCount(0); await start(app, /^Core/); await expect(btn(app, 'Afronden')).toBeVisible(); await expect(bar).toHaveCount(0)
+  for (const name of ['Trainen', 'Stats', 'Profiel', 'Feed']) { await tab(app, name); await expect(bar).toBeVisible() }
+  const box = (await bar.boundingBox())!, menu = (await app.getByRole('navigation').boundingBox())!; expect(Math.abs(box.y + box.height - menu.y)).toBeLessThanOrEqual(1.5); expect(box.height).toBeGreaterThanOrEqual(44)
+  const from = await x(); await app.waitForTimeout(500); expect(await x()).toBeLessThan(from); await app.waitForTimeout(1500); await shot(app, 'balk')
+  await tab(app, 'Profiel'); await expect(app.getByRole('heading', { name: 'Profiel', exact: true })).toBeVisible()
+  await expect.poll(() => app.evaluate(() => { window.scrollTo(0, document.body.scrollHeight); return document.querySelector('main')!.lastElementChild!.getBoundingClientRect().bottom })).toBeLessThanOrEqual(box.y); await shot(app, 'balkprofiel')
+  await app.setViewportSize({ width: 320, height: 568 }); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await app.emulateMedia({ reducedMotion: 'reduce' }); const still = await x(); await app.waitForTimeout(300); expect(await x()).toBe(still)
+  await app.reload(); await bar.click(); await expect(btn(app, 'Afronden')).toBeVisible(); await expect(bar).toHaveCount(0)
+  await val(app, 'seconden').fill('30'); await btn(app, 'Set 1 opslaan').click(); await btn(app, 'Afronden').click(); await yes(app, 'Afronden'); await expect(btn(app, 'Afronden')).toHaveCount(0); await tab(app, 'Feed'); await expect(app.locator('.activity')).toHaveCount(1); await expect(bar).toHaveCount(0)
+})

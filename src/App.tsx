@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { Opening } from './components/Opening'
+import { SessionBar } from './components/SessionBar'
 import { TabBar } from './components/ui'
 import { AuthProvider, useAuth } from './lib/auth'
 import { StoreProvider } from './lib/store'
@@ -48,6 +49,7 @@ function Shell() {
         <Route path="/importeren" element={<Import />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <SessionBar />
       <TabBar />
     </HashRouter></StoreProvider>
   )
