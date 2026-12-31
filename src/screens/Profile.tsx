@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Avatar } from '../components/Avatar'
+import { PushCard } from '../components/PushCard'
 import { Picture } from '../components/Photos'
 import { OPENING_KEY } from '../components/Opening'
 import { Confirm, Screen } from '../components/ui'
@@ -9,6 +10,7 @@ import { useAuth } from '../lib/auth'
 import { explain } from '../lib/errors'
 import { useOnline } from '../lib/online'
 import { avatarKey, setAvatar } from '../lib/avatars'
+import { turnOff } from '../lib/push'
 import { shrink, square } from '../lib/photos'
 import { useStore, useSync } from '../lib/store'
 import { supabase } from '../lib/supabase'
@@ -47,6 +49,8 @@ export function Profile() {
     // Nooit uitloggen met trainingen die nog niet verstuurd zijn: die staan alleen op deze telefoon.
     await sync.run()
     if (await db.pending()) return setOutNote({ text: 'Er staan nog trainingen op deze telefoon die niet verstuurd zijn. Probeer het later opnieuw.', bad: true })
+    // Na het uitloggen horen hier geen meldingen van dit account meer binnen te komen
+    await turnOff(db).catch(() => {})
     const { error } = await supabase.auth.signOut({ scope: 'local' })
     if (error) return setOutNote({ text: explain(error), bad: true })
     localStorage.removeItem(OPENING_KEY)
@@ -83,6 +87,7 @@ export function Profile() {
         <NoteLine note={outNote} />
       </section>
 
+      <PushCard />
       <ProfilePhoto />
       <OpeningPhoto />
       <Link className="secondary button" to="/garmin">Garmin</Link>

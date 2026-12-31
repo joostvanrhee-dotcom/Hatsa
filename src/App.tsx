@@ -1,12 +1,12 @@
-import { useLayoutEffect, useRef } from 'react'
-import { HashRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { Opening } from './components/Opening'
 import { SessionBar } from './components/SessionBar'
 import { TabBar } from './components/ui'
 import { AuthProvider, useAuth } from './lib/auth'
 import { direction, wasTapped } from './lib/motion'
-import { StoreProvider } from './lib/store'
+import { StoreProvider, useStore } from './lib/store'
 import { ExerciseEdit, Exercises } from './screens/Exercises'
 import { Garmin } from './screens/Garmin'
 import { OutingDetail } from './screens/Outing'
@@ -36,12 +36,24 @@ function ScreenChange() {
   return null
 }
 
+/** Op een melding getikt terwijl Hatsa! al open staat: ga erheen zonder opnieuw te laden. */
+function OpenNotice() {
+  const go = useNavigate(), { sync } = useStore()
+  useEffect(() => {
+    const on = (e: MessageEvent) => { const path = e.data?.open; if (typeof path === 'string' && /^\/(?!\/)/.test(path)) { void sync.run(); go(path) } }
+    navigator.serviceWorker?.addEventListener('message', on)
+    return () => navigator.serviceWorker?.removeEventListener('message', on)
+  }, [go, sync])
+  return null
+}
+
 function Shell() {
   const { userId } = useAuth()
   if (!userId) return <Login />
   return (
     <StoreProvider key={userId} userId={userId}><HashRouter>
       <ScreenChange />
+      <OpenNotice />
       <Opening />
       <Routes>
         <Route path="/" element={<Feed />} />

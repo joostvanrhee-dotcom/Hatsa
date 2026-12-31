@@ -220,5 +220,5 @@ it('reactie zonder internet komt later één keer aan, geeft de ander een meldin
   await removeComment(a.db, (await commentsOn(a.db, on))[0].id); await a.sync.run(); await b.sync.run(); expect(await commentNotices(b.db)).toEqual([]); expect(await count('comments', `body <> ''`)).toBe(0)
 })
 it('zonder migratie 0006 werkt de rest gewoon', async () => {
-  await t.db.exec('drop table public.comments'); const p = phone(A); await p.sync.run(); expect(p.sync.state).toBe('idle'); expect(await p.db.meta.get('reacties-aan')).toBeUndefined()
+  await t.db.exec('drop table public.comments cascade'); const p = phone(A); await p.sync.run(); expect(p.sync.state).toBe('idle'); expect(await p.db.meta.get('reacties-aan')).toBeUndefined()
 })
