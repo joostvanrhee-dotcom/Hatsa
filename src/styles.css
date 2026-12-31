@@ -297,3 +297,8 @@ body:has(.ticker) { --ticker: 44px; }
 .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
 .tabbar .dot { position: absolute; top: 1px; right: 12px; border: 2px solid var(--surface); box-sizing: content-box; }
 .tabbar .active .dot { background: var(--surface); border-color: var(--accent); }
+
+/* Tempo per kilometer: rustig, alleen de snelste valt op */
+.splits td:nth-child(n) { font-weight: 400; color: var(--text); }
+.splits .fastest th, .splits .fastest td:nth-child(n) { font-weight: 650; color: var(--accent); }
+.splits thead th:first-child { text-align: left; }

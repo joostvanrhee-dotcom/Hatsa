@@ -1,4 +1,4 @@
-import { fitFile, ROUND, zipFile } from '../fit'
+import { fitFile, runFile, zipFile } from '../fit'
 import sharp from 'sharp'
 import { A, B, btn, expect, login, shot, tab, test, yes } from './fixtures'
 
@@ -243,18 +243,26 @@ test('kaartje: route komt vanzelf, ook bij de ander en zonder internet', async (
   const act = (id: number, typeKey: string, day: string) => ({ activityId: id, startTimeGMT: `${day} 08:00:00`, activityType: { typeKey }, duration: 1659, distance: 5000 })
   const answer = (match: string, status: number, content: string) => world.db.query(`insert into extensions.answers values ($1, $2, $3)`, [match, status, content])
   await answer('key/token', 200, 'tok'); await answer('limit=20', 200, JSON.stringify([act(3, 'running', '2026-12-29'), act(2, 'treadmill_running', '2026-12-28'), act(1, 'walking', '2026-12-27')]))
-  await answer('files/activity/3', 200, zipFile('3.fit', fitFile(ROUND)).toString('base64')); await answer('files/activity/2', 200, zipFile('2.fit', fitFile([])).toString('base64')); await answer('files/activity/1', 200, Buffer.from('<html>kapot</html>, geen zipbestand').toString('base64'))
+  await answer('files/activity/3', 200, zipFile('3.fit', runFile([350, 330, 320, 325, 334])).toString('base64')); await answer('files/activity/2', 200, zipFile('2.fit', fitFile([])).toString('base64')); await answer('files/activity/1', 200, Buffer.from('<html>kapot</html>, geen zipbestand').toString('base64'))
   await login(app); await tab(app, 'Profiel'); await app.getByRole('link', { name: 'Garmin' }).click(); await app.getByLabel('Garmin-sleutel').fill('sleutel-123'); await btn(app, 'Koppelen').click(); await expect(app.getByRole('heading', { name: 'Gekoppeld' })).toBeVisible()
   await tab(app, 'Feed'); const map = app.getByRole('img', { name: 'Kaart van de route' }); await expect(map).toHaveCount(1); await expect.poll(() => world.n('external_activities', `route <> ''`)).toBe(1); await expect.poll(() => world.n('external_activities', `route = ''`)).toBe(1); expect(await world.n('external_activities', 'route is null')).toBe(1)
   await expect.poll(() => world.tiles.length).toBeGreaterThan(1); expect(world.tiles.every((t) => /^http:\/\/localhost:\d+\/$/.test(t.from ?? ''))).toBe(true); await expect.poll(() => map.locator('img').first().evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(256); await shot(app, 'kaart')
   await app.setViewportSize({ width: 320, height: 568 }); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320); await app.setViewportSize({ width: 390, height: 844 })
   await app.locator('.activity').first().click(); await expect(app.getByRole('link', { name: '© OpenStreetMap' })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright'); await expect(map).toBeVisible()
+  const per = app.getByRole('region', { name: 'Per kilometer' }); await expect(per.getByRole('row')).toHaveCount(6); await expect(per.getByRole('row', { name: /^3, snelste 5:2\d/ })).toBeVisible(); await expect(per.getByRole('cell', { name: '145' })).toBeVisible(); await shot(app, 'kilometers', true)
+  await app.setViewportSize({ width: 320, height: 568 }); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320); await app.setViewportSize({ width: 390, height: 844 })
   const c = await browser.newContext({ viewport: { width: 390, height: 844 } }); await world.attach(c); const bo = await c.newPage(); await login(bo, 'bo@example.com'); await expect(bo.getByRole('img', { name: 'Kaart van de route' })).toHaveCount(1)
+  await bo.locator('.activity').first().click(); await expect(bo.getByRole('region', { name: 'Per kilometer' }).getByRole('row')).toHaveCount(6)
   world.net.off = true; await tab(app, 'Feed'); await expect(map.locator('svg')).toBeVisible()
 })
 
+test('zonder migratie 0005 blijft het kaartje werken', async ({ app, world }) => {
+  await world.db.exec(`drop function public.garmin_splits_save(uuid, jsonb); drop trigger forget_route on external_activities; alter table external_activities drop column splits; insert into external_activities (user_id, source, external_id, sport, started_at, duration_s, distance_m, route) values ('${A}', 'garmin', '9', 'running', now(), 1659, 5000, '_p~iF~ps|U_ulLnnqC_mqNvxq\`@')`)
+  await login(app); await expect(app.getByRole('img', { name: 'Kaart van de route' })).toBeVisible(); await app.locator('.activity').click(); await expect(app.getByText('Uit Garmin Connect')).toBeVisible(); await expect(app.getByText('Per kilometer')).toHaveCount(0)
+})
+
 test('zonder migratie 0004 blijven activiteiten gewoon binnenkomen', async ({ app, world }) => {
-  await world.db.exec(`drop function public.garmin_route_file(uuid); drop function public.garmin_route_save(uuid, text); drop trigger forget_route on external_activities; alter table external_activities drop column route; insert into external_activities (user_id, source, external_id, sport, started_at, duration_s, distance_m) values ('${A}', 'garmin', '9', 'running', now(), 1659, 5000)`)
+  await world.db.exec(`drop function public.garmin_route_file(uuid); drop function public.garmin_route_save(uuid, text); drop trigger forget_route on external_activities; alter table external_activities drop column route, drop column splits; insert into external_activities (user_id, source, external_id, sport, started_at, duration_s, distance_m) values ('${A}', 'garmin', '9', 'running', now(), 1659, 5000)`)
   await login(app); await expect(app.getByText('5:32 /km')).toBeVisible(); await expect(app.locator('.map')).toHaveCount(0)
 })
 

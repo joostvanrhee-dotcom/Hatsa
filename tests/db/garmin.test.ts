@@ -81,3 +81,10 @@ it('verwijderd bij Garmin: ook de route is weg', async () => {
   await answer('start=0&limit=20', 200, [act(1)]); await sync(); await answer('start=0&limit=20', 200, [act(1), act(3, 'running', '2026-12-22 08:00:00')]); await sync()
   const left = (await t.db.query<any>(`select route, deleted_at from external_activities where id = $1`, [two.id])).rows[0]; if (left.deleted_at) expect(left.route).toBeNull(); expect(left.deleted_at).not.toBeNull()
 })
+it('kilometers: alleen de eigenaar bewaart, allebei zien ze, weg bij verwijderen', async () => {
+  await good([act(1)]); await connect(); const [one] = await rows(), save = (who: string, v: unknown) => t.as(who, `select public.garmin_splits_save($1, $2::jsonb)`, [one.id, JSON.stringify(v)])
+  for (const who of [B, 'anon']) await expect(save(who, [[1000, 330, 150]])).rejects.toThrow(); await expect(save(A, { x: 1 })).rejects.toThrow(); await expect(save(A, Array(5000).fill([1000, 330, 150]))).rejects.toThrow()
+  await expect(t.as(A, `update external_activities set splits = '[]' where id = $1`, [one.id])).rejects.toThrow(DENIED)
+  await save(A, [[1000, 330.5, 150], [400, 120, null]]); await sync(); expect((await t.as(B, `select splits from external_activities`)).rows[0].splits).toEqual([[1000, 330.5, 150], [400, 120, null]])
+  await t.db.query(`update external_activities set deleted_at = now() where id = $1`, [one.id]); expect((await t.db.query<any>(`select splits, route from external_activities`)).rows[0]).toEqual({ splits: null, route: null })
+})
