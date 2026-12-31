@@ -9,6 +9,7 @@ import { StoreProvider } from './lib/store'
 import { ExerciseEdit, Exercises } from './screens/Exercises'
 import { Garmin } from './screens/Garmin'
 import { OutingDetail } from './screens/Outing'
+import { MonthRecap, Notices } from './screens/Notices'
 import { Feed } from './screens/Feed'
 import { Import } from './screens/Import'
 import { Log } from './screens/Log'
@@ -45,6 +46,8 @@ function Shell() {
         <Route path="/activiteit/:id" element={<OutingDetail />} />
         <Route path="/garmin" element={<Garmin />} />
         <Route path="/stats" element={<Stats />} />
+        <Route path="/meldingen" element={<Notices />} />
+        <Route path="/maand/:month" element={<MonthRecap />} />
         <Route path="/profiel" element={<Profile />} />
         <Route path="/importeren" element={<Import />} />
         <Route path="*" element={<Navigate to="/" replace />} />

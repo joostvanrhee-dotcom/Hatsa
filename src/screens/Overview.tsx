@@ -1,16 +1,13 @@
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Segments } from '../components/Segments'
+import { cap, nameOf, Totals } from '../components/Totals'
 import { dayKey } from '../lib/dates'
-import { activeTimes, compare, count, dateText, mass, monthDays, previous, streak, streakText, time, totals } from '../lib/overview'
+import { activeTimes, compare, count, dateText, monthDays, previous, streak, streakText } from '../lib/overview'
 import type { FullWorkout } from '../lib/training'
-import { km, MAIN_SPORTS, minutes, sportName } from '../lib/outings'
-import { nl } from '../lib/progress'
+import { sportName } from '../lib/outings'
 import type { Outing } from '../lib/types'
 
 type Entry = { at: string; title: string; to: string }
-
-const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
-const nameOf = (period: string, year = true) => (period.length === 4 ? period : dateText(period, { month: 'long', ...(year ? { year: 'numeric' } : {}) }))
 
 /** Kalender met totalen per maand of jaar: het begin van Stats. */
 export function Overview({ who, list, out }: { who: string; list: FullWorkout[]; out: Outing[] }) {
@@ -20,19 +17,12 @@ export function Overview({ who, list, out }: { who: string; list: FullWorkout[];
   const set = (next: Record<string, string>) => setParams({ wie: who, periode: period, ...next }, { replace: true })
 
   const year = period.length === 4, len = period.length
-  const c = compare(list, period, today), o = compare(out, period, today), now = totals(c.now), then = totals(c.then), row = streak(activeTimes(list, out)), outside = out.length > 0
-  const firstDay = [list[0], out[0]].filter((x) => !!x).map((x) => dayKey(x.started_at)).sort()[0], first = firstDay.slice(0, len), last = today.slice(0, len), comparable = c.comparable || o.comparable
-  const number = c.now.length + o.now.length, difference = number - c.then.length - o.then.length
+  const c = compare(list, period, today), o = compare(out, period, today), row = streak(activeTimes(list, out)), outside = out.length > 0
+  const firstDay = [list[0], out[0]].filter((x) => !!x).map((x) => dayKey(x.started_at)).sort()[0], first = firstDay.slice(0, len), last = today.slice(0, len)
   const onDay = new Map<string, Entry[]>()
   const entries = [...c.now.map((w) => ({ at: w.started_at, title: w.title || 'Training', to: `/sessie/${w.id}` })), ...o.now.map((a) => ({ at: a.started_at, title: sportName(a.sport), to: `/activiteit/${a.id}` }))]
   for (const e of entries.sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) onDay.set(dayKey(e.at), [...(onDay.get(dayKey(e.at)) ?? []), e])
-  const sum = (l: Outing[], sport: string, of: (a: Outing) => number) => l.filter((a) => a.sport === sport).reduce((t, a) => t + of(a), 0)
-  const others = (l: Outing[]) => l.filter((a) => !MAIN_SPORTS.includes(a.sport)).reduce((t, a) => t + minutes(a), 0)
   const open = (day: string) => { const l = onDay.get(day)!; if (l.length === 1) go(l[0].to); else set({ dag: day }) }
-  const lines = ([[outside ? 'In de gym' : 'Trainingen', now.workouts, then.workouts, String], ['Sets', now.sets, then.sets, String], ['Volume', now.volume, then.volume, mass], ['Cardio', now.cardio, then.cardio, time],
-    ...MAIN_SPORTS.map((s) => [sportName(s), sum(o.now, s, km), sum(o.then, s, km), (n: number) => `${nl(n)} km`] as const), ['Andere sporten', others(o.now), others(o.then), time]] as const)
-    .filter(([, a, b]) => a > 0 || (comparable && b > 0))
-  const until = c.running ? ` tot en met ${year ? dateText(today, { day: 'numeric', month: 'long' }) : `de ${Number(today.slice(8))}e`}` : ''
 
   return (
     <>
@@ -47,12 +37,7 @@ export function Overview({ who, list, out }: { who: string; list: FullWorkout[];
       </section>
       {picked && (onDay.get(picked)?.length ?? 0) > 1 && <section className="card list" aria-label="Trainingen op deze dag"><h2>{cap(dateText(picked, { weekday: 'long', day: 'numeric', month: 'long' }))}</h2>
         {onDay.get(picked)!.map((w) => <Link key={w.to} className="row" to={w.to}><span className="grow">{w.title}</span></Link>)}</section>}
-      <section className="card" aria-label="Totalen">
-        <div><p className="headline">{number ? count(number, outside) : outside ? 'Geen activiteiten' : 'Geen trainingen'}</p>
-          {comparable && <p className="muted">{difference ? `${Math.abs(difference)} ${difference > 0 ? 'meer' : 'minder'} dan in` : 'Evenveel als in'} {nameOf(c.before, c.before.slice(0, 4) !== period.slice(0, 4))}{until}</p>}</div>
-        {lines.length > 0 && <table className="compare"><thead><tr><td /><th scope="col">{cap(nameOf(period, false))}</th>{comparable && <th scope="col">{cap(nameOf(c.before, false))}</th>}</tr></thead>
-          <tbody>{lines.map(([label, a, b, f]) => <tr key={label}><th scope="row">{label}</th><td>{f(a)}</td>{comparable && <td>{f(b)}</td>}</tr>)}</tbody></table>}
-      </section>
+      <Totals list={list} out={out} period={period} today={today} />
     </>
   )
 }

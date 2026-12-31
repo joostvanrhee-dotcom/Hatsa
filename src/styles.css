@@ -60,7 +60,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .secondary { background: var(--tint); color: var(--accent); }
 
 .tabbar {
-  position: fixed; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, 1fr);
+  position: fixed; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, 1fr);
   background: var(--surface); border-top: 1px solid var(--tint);
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
@@ -69,7 +69,7 @@ button:disabled { opacity: 0.5; cursor: default; }
   font-size: 12px; font-weight: 550; color: var(--muted); text-decoration: none;
 }
 .tabbar a.active { color: var(--accent); font-weight: 700; }
-.tabbar span { display: grid; place-content: center; width: 56px; height: 30px; border-radius: 15px; }
+.tabbar span { position: relative; display: grid; place-content: center; width: 56px; height: 30px; border-radius: 15px; }
 .tabbar a.active span { background: var(--accent); color: var(--surface); }
 
 .login {
@@ -292,3 +292,8 @@ body:has(.ticker) { --ticker: 44px; }
 .ticker span { flex: none; padding-right: 36px; font-weight: 650; white-space: nowrap; }
 @keyframes ticker { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .ticker > div { animation: none; padding-left: var(--gap); } }
+
+/* Nieuw: stip bij een melding */
+.dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.tabbar .dot { position: absolute; top: 1px; right: 12px; border: 2px solid var(--surface); box-sizing: content-box; }
+.tabbar .active .dot { background: var(--surface); border-color: var(--accent); }
