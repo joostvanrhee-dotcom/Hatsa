@@ -27,7 +27,7 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 - Verdeling (keuze van Joost op 31-12-2026): code en tests op GitHub, de app op Cloudflare Pages (project `hatsa`), gegevens in Supabase.
 - Een merge naar `main` test, bouwt en publiceert naar Cloudflare (`site.yml`), alleen als alles slaagt. Nodig: secrets `CLOUDFLARE_API_TOKEN` (maakt Joost zelf) en `CLOUDFLARE_ACCOUNT_ID`.
   Reserve, bijvoorbeeld als Actions hangt zoals op 30-12-2026: `npm run publiceren` vanaf de Mac.
-- Het adres staat in `HATSA_BASE`, standaard `/`. Het oude adres op github.io (GitHub Pages, branch `gh-pages`) is uitgezet op 31-12-2026.
+- Het adres staat in `HATSA_BASE`, standaard `/`. Het oude adres op github.io (GitHub Pages, branch `gh-pages`) toont nog een oude versie. Uitzetten via de API weigert GitHub (422); Joost kan het via Settings, Pages, Unpublish site.
 - Migraties in `supabase/migrations`, oplopend genummerd. Joost plakt ze in de SQL Editor. Een gedraaide migratie
   nooit meer wijzigen; nooit bestaande sessies wissen. Nieuwe tabel: ook RLS, expliciete grants en `check-live.mjs` bijwerken.
 
