@@ -302,3 +302,14 @@ body:has(.ticker) { --ticker: 44px; }
 .splits td:nth-child(n) { font-weight: 400; color: var(--text); }
 .splits .fastest th, .splits .fastest td:nth-child(n) { font-weight: 650; color: var(--accent); }
 .splits thead th:first-child { text-align: left; }
+
+/* Beweging: kort en klein, en niet als de telefoon om minder beweging vraagt */
+#root { overflow-x: clip; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-move='verder'] .screen { animation: verder 0.26s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  [data-move='terug'] .screen { animation: terug 0.26s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .draw { animation: teken 0.35s ease-out; }
+}
+@keyframes verder { from { transform: translateX(32px); opacity: 0; } }
+@keyframes terug { from { transform: translateX(-32px); opacity: 0; } }
+@keyframes teken { from { stroke-dasharray: 1 2; stroke-dashoffset: 1; } to { stroke-dasharray: 1 2; stroke-dashoffset: 0; } }
