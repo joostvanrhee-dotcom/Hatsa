@@ -65,8 +65,11 @@ test('lege training met eigen oefening, wisselen, volgorde, overslaan', async ({
   await app.getByRole('searchbox').fill('Landmine'); await btn(app, 'Eigen oefening maken').click(); await app.getByLabel('Spiergroep').selectOption('schouders'); await btn(app, 'Opslaan en toevoegen').click()
   await expect(app.getByRole('heading', { name: 'Landmine' })).toBeVisible()
   await btn(app, 'Oefening toevoegen').click(); await app.getByRole('searchbox').fill('bench'); await btn(app, 'Bench Press').click(); await expect(app.getByRole('heading', { name: 'Bench Press' })).toBeVisible()
-  await app.getByText('Oefening aanpassen').click(); await shot(app, 'aanpassen'); await btn(app, 'Omhoog').click()
-  await app.getByText('Oefening aanpassen').click(); await expect(btn(app, 'Omlaag')).toBeVisible(); await btn(app, 'Wisselen').click(); await btn(app, 'Deadlift').first().click(); await expect(app.getByRole('heading', { name: 'Deadlift', exact: true })).toBeVisible()
+  await app.getByText('Oefening aanpassen').click(); await shot(app, 'aanpassen'); 
+  // Bij het verplaatsen mag de andere oefening niet even in beeld springen
+  await app.evaluate(() => { const w = window as any; w.names = []; new MutationObserver(() => { const n = document.querySelector('.card h2')?.textContent; if (n && w.names.at(-1) !== n) w.names.push(n) }).observe(document.body, { childList: true, subtree: true, characterData: true }) })
+  await btn(app, 'Omhoog').click(); await expect(btn(app, 'Omhoog')).toHaveCount(0); expect(await app.evaluate(() => (window as any).names)).toEqual(['Bench Press'])
+  await expect(btn(app, 'Omlaag')).toBeVisible(); await btn(app, 'Wisselen').click(); await btn(app, 'Deadlift').first().click(); await expect(app.getByRole('heading', { name: 'Deadlift', exact: true })).toBeVisible()
   await app.getByText('Oefening aanpassen').click(); await btn(app, 'Overslaan').click(); await expect(app.getByRole('heading', { name: 'Landmine' })).toBeVisible(); await expect(app.getByText('Overgeslagen')).toBeVisible()
   await btn(app, 'Training weggooien').click(); await yes(app, 'Weggooien'); await expect(btn(app, 'Training starten')).toBeVisible(); await expect.poll(() => world.n('exercises', 'owner_id is not null')).toBe(1)
 })
@@ -303,7 +306,7 @@ test('meldingen: overzicht van de afgelopen maand, met stip tot je hem opent', a
 
 test('beweging: scherm schuift en alleen het nieuwe vinkje tekent zichzelf', async ({ app }) => {
   await login(app); await expect(app.getByRole('navigation')).toBeVisible(); await app.waitForTimeout(700)
-  await app.evaluate(() => { const w = window as any; w.moves = []; addEventListener('animationstart', (e) => { if (e.animationName !== 'ticker') w.moves.push(e.animationName) }, true) })
+  await app.evaluate(() => { const w = window as any; w.moves = []; addEventListener('animationstart', (e) => { if (!['ticker', 'verschijn'].includes(e.animationName)) w.moves.push(e.animationName) }, true) })
   const seen = () => app.evaluate(() => (window as any).moves.splice(0) as string[]), still = () => app.waitForTimeout(700)
   await tab(app, 'Stats'); await still(); expect(await seen()).toEqual(['verder']); await tab(app, 'Trainen'); await still(); expect(await seen()).toEqual(['terug'])
   await app.goBack(); await still(); expect(await seen()).toEqual([])
@@ -313,4 +316,14 @@ test('beweging: scherm schuift en alleen het nieuwe vinkje tekent zichzelf', asy
   await btn(app, /^Leg Press/).click(); await btn(app, /^Squat/).click(); await still(); expect(await seen()).toEqual([])
   await app.emulateMedia({ reducedMotion: 'reduce' }); await btn(app, 'Set 3 opslaan').click(); await tab(app, 'Feed'); await still(); expect(await seen()).toEqual([])
   await app.setViewportSize({ width: 320, height: 568 }); await app.emulateMedia({ reducedMotion: 'no-preference' }); await tab(app, 'Profiel'); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
+
+test('schakelaar: het witte vlak glijdt naar de ander en ligt er precies op', async ({ app }) => {
+  await login(app); await tab(app, 'Stats'); const sw = app.getByRole('group', { name: 'Van wie' }), thumb = sw.locator('i'); await expect(thumb).toHaveCount(1); await app.waitForTimeout(500)
+  await app.evaluate(() => { const w = window as any; w.runs = []; addEventListener('transitionrun', (e) => { if ((e.target as Element).tagName === 'I') w.runs.push(e.propertyName) }, true) })
+  const over = async (name: string) => { const a = (await thumb.boundingBox())!, b = (await sw.getByRole('button', { name }).boundingBox())!; return Math.max(Math.abs(a.x - b.x), Math.abs(a.width - b.width), Math.abs(a.y - b.y), Math.abs(a.height - b.height)) }
+  const runs = () => app.evaluate(() => (window as any).runs.splice(0) as string[])
+  expect(await over('Anna')).toBeLessThan(1); await sw.getByRole('button', { name: 'Bo' }).click(); await expect.poll(() => over('Bo')).toBeLessThan(1); expect(await runs()).toContain('transform')
+  await app.setViewportSize({ width: 320, height: 568 }); await expect.poll(() => over('Bo')).toBeLessThan(1); await app.waitForTimeout(400); await runs()
+  await app.emulateMedia({ reducedMotion: 'reduce' }); await sw.getByRole('button', { name: 'Anna' }).click(); await expect.poll(() => over('Anna')).toBeLessThan(1); expect(await runs()).toEqual([])
 })

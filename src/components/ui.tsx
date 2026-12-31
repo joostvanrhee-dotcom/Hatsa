@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { Children, useEffect, useRef, type ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { goingBack } from '../lib/motion'
 import { notices } from '../lib/recap'
@@ -42,7 +42,8 @@ export function Screen({ title, right, children }: { title: string; right?: Reac
   return (
     <main className="screen">
       <header><h1>{title}</h1>{right}</header>
-      {children}
+      {/* Vaste sleutels: zo blijft de schakelaar bestaan als de rest nog laadt, en kan hij glijden */}
+      {Children.toArray(children)}
     </main>
   )
 }
