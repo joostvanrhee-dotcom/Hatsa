@@ -16,7 +16,6 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 - Bevestigen: inloggen en een hele training loggen op beide iPhones, ook met slecht bereik. Nooit op een echte iPhone getest.
 - Import van Mars oude trainingen: alleen met akkoord en vanuit het eigen account. Is alles binnen, dan de kopie van de chat in `prive/` wissen, na bevestiging van Joost.
 - Reservekopie van de trainingen: bestaat nog niet, en gratis Supabase heeft geen back-ups. Eerste volgende bouwstap; vooraf met Joost kiezen waar de kopie komt.
-- Publiceren via GitHub: wacht op de Cloudflare-sleutel van Joost. Daarna pull request 2 samenvoegen, controleren, en GitHub Pages uitzetten.
 - `database-controle.yml` draait weer sinds 31-12-2026; nagaan of dat echt zes keer per dag gebeurt.
 - Garmin: niet nagegaan of de hele geschiedenis binnen is. Sleutel vernieuwen in december 2027.
 - Oude GitHub-projecten opruimen: pas na het ticket, en per project bevestigen.
@@ -24,10 +23,11 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 ## Techniek
 - Vite, React, TypeScript, HashRouter. Live: https://hatsa.pages.dev/
 - `npm test` (database en beveiliging, PGlite), `npm run test:e2e` (schermen, Chrome), `npm run build`. Node 22.12 of hoger.
+- Werkwijze: nieuwe branch vanaf `main`, pull request, en samenvoegen zodra de tests slagen. Dat publiceert meteen.
 - Verdeling (keuze van Joost op 31-12-2026): code en tests op GitHub, de app op Cloudflare Pages (project `hatsa`), gegevens in Supabase.
 - Een merge naar `main` test, bouwt en publiceert naar Cloudflare (`site.yml`), alleen als alles slaagt. Nodig: secrets `CLOUDFLARE_API_TOKEN` (maakt Joost zelf) en `CLOUDFLARE_ACCOUNT_ID`.
   Reserve, bijvoorbeeld als Actions hangt zoals op 30-12-2026: `npm run publiceren` vanaf de Mac.
-- Het adres staat in `HATSA_BASE`, standaard `/`. Het oude adres op github.io toont nog een oude versie en moet uit.
+- Het adres staat in `HATSA_BASE`, standaard `/`. Het oude adres op github.io (GitHub Pages, branch `gh-pages`) is uitgezet op 31-12-2026.
 - Migraties in `supabase/migrations`, oplopend genummerd. Joost plakt ze in de SQL Editor. Een gedraaide migratie
   nooit meer wijzigen; nooit bestaande sessies wissen. Nieuwe tabel: ook RLS, expliciete grants en `check-live.mjs` bijwerken.
 
