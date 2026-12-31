@@ -60,6 +60,8 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 - Profielfoto (`src/lib/avatars.ts`): afgeschermde opslag, `<account>/profiel/`, nieuwste telt, geen kolom in de database. Instellen kan alleen online.
 - Afvinken tijdens een training: groen is afgevinkt, oranje is begonnen. Staat alleen op de telefoon (`meta`, `klaar-<id>`), verdwijnt bij het afronden.
 - Streak en overzichten (`src/lib/overview.ts`): welke sporten meetellen staat alleen in `COUNTED_SPORTS`. Een lopende maand of jaar wordt vergeleken met hetzelfde deel van de vorige.
+- Meldingen (`src/lib/recap.ts`, `screens/Notices.tsx`): op verzoek van Joost een eigen tab, met per afgelopen maand een overzicht op `/maand/jjjj-mm`. Alleen in de app, geen pushmeldingen.
+  Berekend op de telefoon uit de trainingen zelf. Alleen de laatst afgelopen maand kan ongelezen zijn; gelezen staat per telefoon in `meta` (`gelezen-<maand>`).
 - De regel "Tijd: ... bekend van ..." in Stats is op verzoek van Joost weg; niet terugzetten.
 - Garmin (`supabase/migrations/0003_garmin.sql`): officiële Garmin Connect Personal API. De database haalt elk kwartier op met pg_cron en de http-extensie, zonder aparte server.
   Sleutel en token staan in Supabase Vault en zijn via geen enkele functie op te vragen. Er wordt geen naam of plaatsnaam bewaard; de route wel, sinds migratie 0004. De sleutel verloopt na hooguit een jaar.

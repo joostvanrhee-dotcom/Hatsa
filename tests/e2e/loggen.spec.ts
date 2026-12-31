@@ -279,3 +279,16 @@ test('lopende training: doorlopende balk op elk scherm, behalve in de training z
   await app.reload(); await bar.click(); await expect(btn(app, 'Afronden')).toBeVisible(); await expect(bar).toHaveCount(0)
   await val(app, 'seconden').fill('30'); await btn(app, 'Set 1 opslaan').click(); await btn(app, 'Afronden').click(); await yes(app, 'Afronden'); await expect(btn(app, 'Afronden')).toHaveCount(0); await tab(app, 'Feed'); await expect(app.locator('.activity')).toHaveCount(1); await expect(bar).toHaveCount(0)
 })
+
+test('meldingen: overzicht van de afgelopen maand, met stip tot je hem opent', async ({ app }) => {
+  await app.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'))
+  const t = (date: string, kg: number) => ({ date, title: 'Legday', exercises: [{ slug: 'squat', sets: Array(3).fill({ weight_kg: kg, reps: 10 }) }, { slug: 'hip-thrust', sets: [{ weight_kg: 60, reps: 8 }] }] })
+  const file = { name: 'i.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'hatsa-import', version: 1, source: 'm', people: { Anna: [t('2026-10-28', 40), t('2026-11-18', 45), t('2026-11-25', 50), t('2026-12-09', 60)] } })) }
+  await login(app); const dot = app.getByRole('navigation').getByRole('img', { name: 'Nieuw' }); await tab(app, 'Meldingen'); await expect(app.getByText('Nog geen meldingen')).toBeVisible(); await expect(dot).toHaveCount(0)
+  await tab(app, 'Profiel'); await app.getByRole('link', { name: 'Oude trainingen importeren' }).click(); await app.getByLabel('Bestand kiezen').setInputFiles(file); await btn(app, 'Anna').click(); await btn(app, /trainingen toevoegen/).click(); await expect(app.getByText(/trainingen toegevoegd/)).toBeVisible()
+  await expect(dot).toBeVisible(); await tab(app, 'Meldingen'); await expect(app.getByRole('main').getByRole('link')).toHaveCount(2); await shot(app, 'meldingen'); await app.getByRole('link', { name: 'Overzicht van november 2026, nieuw' }).click()
+  await expect(app.getByRole('heading', { name: 'November 2026' })).toBeVisible(); await expect(app.getByText('1 meer dan in oktober')).toBeVisible(); await expect(app.getByText('2 van de 30')).toBeVisible(); await expect(app.getByRole('region', { name: 'Vooruitgang' }).getByText('10 kg zwaarder')).toBeVisible(); await expect(dot).toHaveCount(0)
+  await expect(app.locator('.tabbar a.active')).toHaveText('Meldingen'); await shot(app, 'maandoverzicht', true); await app.setViewportSize({ width: 320, height: 568 }); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320); await shot(app, 'maandoverzichtsmal')
+  await btn(app, 'Bo').click(); await expect(app.getByText('Niets gelogd')).toBeVisible(); await btn(app, 'Terug').click(); await expect(app.getByRole('link', { name: 'Overzicht van november 2026', exact: true })).toBeVisible()
+  await app.reload(); await expect(app.getByRole('heading', { name: 'Meldingen' })).toBeVisible(); await expect(dot).toHaveCount(0); await app.goto('/#/maand/2026-12'); await expect(app.getByText(/zodra de maand voorbij is/)).toBeVisible()
+})
