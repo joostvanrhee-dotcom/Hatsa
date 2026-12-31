@@ -104,3 +104,12 @@ it('verzender weigert onzin en andere adressen', async () => {
   expect((await post('{')).status).toBe(400); expect((await post({})).status).toBe(400); const k = (await post({ do: 'keys' })).body, p = phone('evil.example'), p2 = { ...phone(), p256dh: 'x' }
   expect((await post({ ...k, messages: [p, p2].map((x) => ({ ...x, ttl: 1, data: {} })) })).body).toEqual({ results: [400, 400] }); expect(got).toEqual([])
 })
+it('elke zondag om 22 uur één melding voor iedereen, ook met de andere schakelaars uit', async () => {
+  const both = [await on(A), await on(B)]; await t.as(B, `select public.push_set(false, 3, 18, false)`)
+  const at = async (time: string) => { await t.db.query(`select private.push_week($1)`, [time]); await tick() }
+  await at('2027-01-03T20:59:59Z'); await at('2027-01-02T21:00:00Z'); expect(got).toEqual([]) // 21.59 uur, en zaterdag
+  await at('2027-01-03T21:00:10Z'); await at('2027-01-03T21:01:10Z'); await at('2027-01-03T22:00:10Z'); expect(got).toHaveLength(2); expect(new Set(got.map((g) => g.to))).toEqual(new Set(both))
+  expect(got[0].data).toMatchObject({ title: 'NIEUWE WEEK, TOEV TOEV TOEV', body: 'DIE SCHIJVEN DOOR HET DAK HEEN', path: '/trainen' })
+  await at('2027-01-10T21:00:10Z'); expect(got).toHaveLength(4); await at('2027-07-04T21:00:10Z'); expect(got).toHaveLength(4); await at('2027-07-04T20:00:10Z'); expect(got).toHaveLength(6) // zomertijd
+  await expect(t.as(A, `select private.push_week()`)).rejects.toThrow(/permission denied/); await t.db.query(`select private.push_tick()`)
+})
