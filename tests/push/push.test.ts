@@ -113,3 +113,12 @@ it('elke zondag om 22 uur één melding voor iedereen, ook met de andere schakel
   await at('2027-01-10T21:00:10Z'); expect(got).toHaveLength(4); await at('2027-07-04T21:00:10Z'); expect(got).toHaveLength(4); await at('2027-07-04T20:00:10Z'); expect(got).toHaveLength(6) // zomertijd
   await expect(t.as(A, `select private.push_week()`)).rejects.toThrow(/permission denied/); await t.db.query(`select private.push_tick()`)
 })
+it('herinnering, zondag en persoonlijk bericht staan ook in Meldingen, ieder alleen de eigen', async () => {
+  await on(A); const mine = async (who: string) => (await t.as(who, `select title, body, path from notices order by created_at`)).rows
+  await t.db.query(`select private.notice_all('message', 'Hoi', $1, '/meldingen')`, ['lang '.repeat(150)]); await tick()
+  expect(got).toHaveLength(1); expect(got[0].data).toMatchObject({ title: 'Hoi', path: '/meldingen' }); expect(got[0].data.body).toHaveLength(500); expect((await mine(A))[0].body).toHaveLength(750); expect(await mine(B)).toHaveLength(1) // ook zonder aangemelde telefoon
+  await t.db.query(`select private.notice_all('message', 'Achteraf', '', '/meldingen', false)`); await tick(); expect(got).toHaveLength(1)
+  await run(A, '2027-01-04'); await tick('2027-01-07T17:00:30Z'); expect((await mine(A)).at(-1)).toEqual({ title: 'Al 3 dagen niet getraind', body: 'Tijd voor een training. Hatsa!', path: '/trainen' }); expect(await mine(B)).toHaveLength(2)
+  await t.db.query(`select private.push_week('2027-01-10T21:00:10Z')`); expect((await mine(B)).at(-1)!.title).toBe('NIEUWE WEEK, TOEV TOEV TOEV')
+  await expect(t.as('anon', `select * from notices`)).rejects.toThrow(/permission denied/); await expect(t.as(A, `insert into notices (user_id, title, path) values ($1, 'x', '/')`, [B])).rejects.toThrow(/permission denied/); await expect(t.as(A, `select private.notice_all('message', 'x', '', '/')`)).rejects.toThrow(/permission denied/)
+})

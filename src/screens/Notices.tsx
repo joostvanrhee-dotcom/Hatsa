@@ -1,11 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { PersonSwitch } from '../components/PersonSwitch'
 import { Picture } from '../components/Photos'
 import { cap, nameOf, Totals } from '../components/Totals'
 import { Back, Empty, Screen } from '../components/ui'
-import { commentNotices } from '../lib/comments'
+import { commentNotices, markMessages, messages } from '../lib/comments'
 import { dayKey, dayText, timeText } from '../lib/dates'
 import { outings } from '../lib/outings'
 import { dateText, streakText } from '../lib/overview'
@@ -15,18 +15,23 @@ import { finished } from '../lib/training'
 import { OutingCard } from './Outing'
 
 export function Notices() {
-  const { db } = useStore(), names = useNames()
+  const { db } = useStore(), names = useNames(), [fresh, setFresh] = useState<string[]>([]) // blijft deze keer als nieuw te zien
   const list = useLiveQuery(async () => [
-    ...(await notices(db)).map((n) => ({ key: n.month, at: Date.parse(`${n.from}T00:00:00Z`), unread: n.unread, to: `/maand/${n.month}`, title: `Je overzicht van ${dateText(n.month, { month: 'long' })} staat klaar`, more: '', when: dateText(n.from, { day: 'numeric', month: 'long', year: 'numeric' }) })),
-    ...(await commentNotices(db)).map((c) => ({ key: c.id, at: Date.parse(c.at), unread: c.unread, to: c.to, title: `${names(c.by)} reageerde bij ${c.about}`, more: c.body, when: `${dayText(c.at)}, ${timeText(c.at)}` })),
+    ...(await notices(db)).map((n) => ({ key: n.month, at: Date.parse(`${n.from}T00:00:00Z`), unread: n.unread, to: `/maand/${n.month}`, title: `Je overzicht van ${dateText(n.month, { month: 'long' })} staat klaar`, more: '', message: false, when: dateText(n.from, { day: 'numeric', month: 'long', year: 'numeric' }) })),
+    ...(await commentNotices(db)).map((c) => ({ key: c.id, at: Date.parse(c.at), unread: c.unread, to: c.to, title: `${names(c.by)} reageerde bij ${c.about}`, more: c.body, message: false, when: `${dayText(c.at)}, ${timeText(c.at)}` })),
+    ...(await messages(db)).map((m) => ({ key: m.id, at: Date.parse(m.created_at), unread: m.unread, to: m.path, title: m.title, more: m.body, message: true, when: `${dayText(m.created_at)}, ${timeText(m.created_at)}` })),
   ].sort((a, b) => b.at - a.at).slice(0, 100), [db, names(db.userId)])
+  const news = list?.filter((n) => n.message && n.unread).map((n) => n.key).join()
+  useEffect(() => { if (news) { const ids = news.split(','); setFresh((old) => [...old, ...ids]); void markMessages(db, ids) } }, [db, news])
   if (!list) return <Screen title="Meldingen">{null}</Screen>
   return (
     <Screen title="Meldingen">
-      {list.length ? <section className="card list">{list.map((n) => (
-        <Link key={n.key} className="row" to={n.to} state={{ from: '/meldingen' }}>
-          <span className="grow">{n.title}{n.more && <small className="clip">{n.more}</small>}<small>{n.when}</small></span>
-          {n.unread && <i className="dot" role="img" aria-label="Nieuw" />}</Link>))}</section>
+      {list.length ? <section className="card list">{list.map((n) => {
+        const inside = <><span className="grow">{n.title}{n.more && <small className={n.message ? 'whole' : 'clip'}>{n.more}</small>}<small>{n.when}</small></span>
+          {(n.unread || fresh.includes(n.key)) && <i className="dot" role="img" aria-label="Nieuw" />}</>
+        // Een bericht zonder eigen scherm is hier al helemaal te lezen
+        return n.to === '/meldingen' ? <div key={n.key} className="row still">{inside}</div> : <Link key={n.key} className="row" to={n.to} state={{ from: '/meldingen' }}>{inside}</Link>
+      })}</section>
         : <Empty title="Nog geen meldingen">Hier zie je reacties van de ander, en elke maand een overzicht van de maand ervoor.</Empty>}
     </Screen>
   )

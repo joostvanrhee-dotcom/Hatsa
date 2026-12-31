@@ -2,7 +2,7 @@ import { dayKey, shift } from './dates'
 import type { HatsaDb } from './db'
 import { sportName } from './outings'
 import { notices } from './recap'
-import type { Comment } from './types'
+import type { Comment, Message } from './types'
 
 export type Target = { workout_id: string } | { activity_id: string }
 export const MAX = 500
@@ -38,4 +38,11 @@ export async function commentNotices(db: HatsaDb): Promise<CommentNotice[]> {
   }))
   return all.filter((n) => n !== null).sort((x, y) => Date.parse(y.at) - Date.parse(x.at))
 }
-export const anyUnread = async (db: HatsaDb) => (await Promise.all([notices(db), commentNotices(db)])).some((l) => l.some((n) => n.unread))
+const messageKey = (id: string) => `gelezen-bericht-${id}`
+/** Berichten van Hatsa! zelf. De hele tekst staat in Meldingen, dus dat scherm openen telt als gelezen. */
+export async function messages(db: HatsaDb): Promise<(Message & { unread: boolean })[]> {
+  const read = new Set(await db.meta.where('key').startsWith(messageKey('')).primaryKeys()), since = shift(dayKey(new Date()), -FRESH_DAYS)
+  return (await db.notices.toArray()).map((m) => ({ ...m, unread: dayKey(m.created_at) >= since && !read.has(messageKey(m.id)) }))
+}
+export const markMessages = (db: HatsaDb, ids: string[]) => db.meta.bulkPut(ids.map((id) => ({ key: messageKey(id), value: '1' })))
+export const anyUnread = async (db: HatsaDb) => (await Promise.all([notices(db), commentNotices(db), messages(db)])).some((l) => l.some((n) => n.unread))
