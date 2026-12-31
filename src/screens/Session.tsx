@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Comments } from '../components/Comments'
 import { PhotoCard } from '../components/Photos'
 import { Back, Confirm, Screen } from '../components/ui'
 import { dayText } from '../lib/dates'
@@ -15,13 +16,13 @@ export function Totals({ w }: { w: FullWorkout }) {
 }
 
 export function SessionDetail() {
-  const { id = '' } = useParams(), { db } = useStore(), name = useNames(), go = useNavigate(), [ask, setAsk] = useState(false)
+  const { id = '' } = useParams(), { db } = useStore(), name = useNames(), go = useNavigate(), [ask, setAsk] = useState(false), from = (useLocation().state as { from?: string } | null)?.from ?? '/'
   const w = useLiveQuery(async () => { const x = await db.workouts.get(id); return x && !x.deleted_at ? (await load(db, [x]))[0] : null }, [db, id])
   if (w === undefined) return null
   if (w === null) return <Screen title="Niet gevonden" right={<Back to="/" />}><p className="muted">Deze training bestaat niet meer.</p></Screen>
   const own = w.user_id === db.userId, by = new Set(setsOf(w).map((s) => s.entered_by).filter((x) => x !== w.user_id))
   return (
-    <Screen title={w.title || 'Training'} right={<Back to="/" />}>
+    <Screen title={w.title || 'Training'} right={<Back to={from} />}>
       <section className="card"><p className="muted">{name(w.user_id)}, {dayText(w.started_at)}</p><Totals w={w} />
         {by.size > 0 && <p className="muted">Ingevoerd door {[...by].map(name).join(' en ')}</p>}{w.notes && <p className="notes">{w.notes}</p>}</section>
       <PhotoCard workoutId={w.id} edit={false} />
@@ -29,6 +30,7 @@ export function SessionDetail() {
         <section key={i.id} className="card"><h2>{i.exercise.name}</h2><ol className="plain">{i.sets.map((s, k) => (
           <li key={s.id}><span>{k + 1}</span>{setText(i.exercise.kind, s)}
             {i.exercise.kind === 'incline_walk' && <small>{nl(incline(s).distance / 1000, 2)} km, {nl(incline(s).climb, 0)} hm</small>}</li>))}</ol></section>))}
+      <Comments target={{ workout_id: w.id }} />
       {(own || w.joint_id) && <Link className="secondary button" to={`/training/${w.id}`}>Wijzigen</Link>}
       {own && <button className="text" onClick={() => setAsk(true)}>Training verwijderen</button>}
       {ask && <Confirm title="Training verwijderen?" text="Hij verdwijnt bij jullie allebei uit de app." action="Verwijderen" onNo={() => setAsk(false)}

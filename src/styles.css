@@ -318,3 +318,12 @@ body:has(.ticker) { --ticker: 44px; }
 @keyframes terug { from { transform: translateX(-32px); opacity: 0; } }
 @keyframes verschijn { from { opacity: 0; } }
 @keyframes teken { from { stroke-dasharray: 1 2; stroke-dashoffset: 1; } to { stroke-dasharray: 1 2; stroke-dashoffset: 0; } }
+
+/* Reacties */
+.comments { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+.comments li { display: flex; gap: 12px; align-items: flex-start; }
+.comments li > div { flex: 1; min-width: 0; }
+.comments .notes, .clip { overflow-wrap: anywhere; }
+.comments .text { min-height: 36px; padding: 0; font-size: 14px; }
+.reply { justify-self: start; padding: 6px 0; font-size: 15px; font-weight: 600; color: var(--accent); }
+.row .clip { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--text); font-weight: 400; }

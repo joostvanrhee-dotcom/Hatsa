@@ -72,12 +72,14 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
   De kaartdienst ziet welk gebied wordt bekeken, nooit de route. Migratie 0004 is gedraaid op 30-12-2026; die dus nooit meer wijzigen. Joost ziet de kaartjes met zijn echte routes.
 - Tempo per kilometer (`0005_kilometers.sql`, `readFit` en `splitsOf` in `src/lib/route.ts`): alleen bij hardlopen, uit hetzelfde bestand als de route. `splits`: null = nog niet uitgerekend, [] = niet bekend.
   Tijd is zonder pauzes, net als bij Garmin. Vergeleken met echte horlogebestanden: hooguit een seconde verschil. Migratie 0005 is gedraaid op 31-12-2026; die dus nooit meer wijzigen.
+- Reacties (`0006_reacties.sql`, `src/lib/comments.ts`, `components/Comments.tsx`): op verzoek van Joost, onder elke training en activiteit. Elke reactie van de ander geeft een melding; gelezen staat per telefoon in `meta`.
+  Een reactie is niet te wijzigen, wel te verwijderen; dan wist de database ook de tekst. De app toont reacties pas als ophalen lukt (`meta`, `reacties-aan`). Migratie 0006 moet Joost nog draaien; tot die tijd werkt de rest gewoon.
 
 ## Ontwerp
 Uitzondering op de ene accentkleur, op verzoek van Joost: groen en oranje voor de stand van een oefening tijdens een training.
 Rustig, zakelijk, licht. Kleuren en maten alleen in `src/styles.css`. Geen schaduwen, verlopen, emoji, badges of
 hoofdletterlabels. Per scherm één hoofdzaak. Invoervelden minstens 16 px. Niet bouwen: doelen, rusttimer,
-voorgestelde gewichten, PR-meldingen, competitie, pushmeldingen, likes, reacties en 1RM (ook niet geschat).
+voorgestelde gewichten, PR-meldingen, competitie, pushmeldingen, likes en 1RM (ook niet geschat).
 
 Lopende training: doorlopende blauwe balk boven het menu (`SessionBar.tsx`), tekst van Joost. Niet in de training zelf; staat stil als de telefoon minder beweging vraagt.
 

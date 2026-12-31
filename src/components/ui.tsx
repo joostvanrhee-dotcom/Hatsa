@@ -1,8 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Children, useEffect, useRef, type ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { anyUnread } from '../lib/comments'
 import { goingBack } from '../lib/motion'
-import { notices } from '../lib/recap'
 import { useStore } from '../lib/store'
 
 const icons = {
@@ -26,7 +26,7 @@ const BELONGS: Record<string, string[]> = {
 }
 
 export function TabBar() {
-  const { db } = useStore(), fresh = useLiveQuery(async () => (await notices(db)).some((n) => n.unread), [db])
+  const { db } = useStore(), fresh = useLiveQuery(() => anyUnread(db), [db])
   const here = useLocation().pathname.split('/')[1]
   const tabs = [['/', 'feed', 'Feed'], ['/trainen', 'train', 'Trainen'], ['/stats', 'stats', 'Stats'], ['/meldingen', 'bell', 'Meldingen'], ['/profiel', 'profile', 'Profiel']] as const
   return (

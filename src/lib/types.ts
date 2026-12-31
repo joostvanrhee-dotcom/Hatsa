@@ -31,3 +31,5 @@ export type Outing = {
   /** Per kilometer: meters, seconden, hartslag. null = nog niet uitgerekend, leeg = niet bekend. */
   splits?: [meters: number, seconds: number, hr: number | null][] | null
 }
+/** Reactie onder een training of een activiteit: precies één van de twee is ingevuld. */
+export type Comment = Versioned & { user_id: string; workout_id: string | null; activity_id: string | null; body: string; written_at: string }
