@@ -11,3 +11,5 @@ prive/
 WhatsApp*
 _chat.txt
 .wrangler/
+# kopieën van de code en eigen instellingen van Claude
+.claude/
