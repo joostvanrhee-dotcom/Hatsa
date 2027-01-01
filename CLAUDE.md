@@ -31,6 +31,15 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 - Migraties in `supabase/migrations`, oplopend genummerd. Joost plakt ze in de SQL Editor. Een gedraaide migratie
   nooit meer wijzigen; nooit bestaande sessies wissen. Nieuwe tabel: ook RLS, expliciete grants en `check-live.mjs` bijwerken.
 
+## Meerdere chats tegelijk (sinds 01-01-2027)
+- Hoofdmap op de Mac van Joost: `~/Desktop/Hatsa!`. Die blijft op `main`. `prive/` staat alleen daar.
+- Elke chat die iets verandert, werkt in een eigen worktree en een eigen branch vanaf de nieuwste `origin/main`. Nooit met twee chats in dezelfde map of aan hetzelfde onderdeel.
+- In een nieuwe worktree eerst `npm ci`. De standaard Node op deze Mac is te oud: zet `/usr/local/bin` (Node 24) vooraan in `PATH`.
+- Hooguit één chat tegelijk maakt een migratie. Kijk vlak voor het samenvoegen of het nummer op `origin/main` nog vrij is, en laat Joost migraties op volgorde draaien.
+- Vlak voor het samenvoegen: `origin/main` erbij halen, alle tests opnieuw, dan pas samenvoegen. Wacht tot een andere publicatie klaar is.
+- Notities hier: alleen regels over het eigen onderdeel aanpassen, zodat chats elkaar niet overschrijven.
+- Schermtests kiezen per map een eigen poort (`playwright.config.ts`). Draai de zware tests liever niet in meer dan twee chats tegelijk.
+
 ## Beslissingen
 - Id's komen van de telefoon; opslaan is een upsert. De nieuwste `client_updated_at` wint, dus opnieuw versturen is veilig.
 - Sessies, oefeningen en sets worden verwijderd via `deleted_at`; er is geen delete-recht.
