@@ -82,7 +82,7 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
 - Berichten (`0010_berichten.sql`, tabel `notices`): herinneringen, de zondagmelding en persoonlijke berichten staan ook volledig in Meldingen. Ieder leest alleen de eigen; alleen de server schrijft.
   Een persoonlijk bericht naar allebei verstuurt Joost via de SQL Editor met `select private.notice_all('message', 'titel', 'tekst', '/meldingen')`. Zulke teksten nooit in de repository. Migratie 0010 is gedraaid op 31-12-2026; die dus nooit meer wijzigen.
 - Training van de ander (`0011_training_melding.sql`, `private.push_workouts`): op verzoek van Joost. Melding en bericht bij een afgeronde training met sets, en bij hardlopen of fietsen uit Garmin (zelfde sporten als `COUNTED_SPORTS`).
-  Niet bij samen trainen, import, of iets van langer dan 24 uur geleden. De schakelaar in Profiel gaat alleen over de telefoon; in Meldingen staat het altijd. Migratie 0011 moet Joost nog draaien, na 0010.
+  Niet bij samen trainen, import, of iets van langer dan 24 uur geleden. De schakelaar in Profiel gaat alleen over de telefoon; in Meldingen staat het altijd. Migratie 0011 is gedraaid op 01-01-2027; die dus nooit meer wijzigen.
 - Ongesteld (`0008_ongesteld.sql`, `src/lib/period.ts`): vinkje bij de eigen training, te zien bij "Vorige keer". Gevoelig: een eigen tabel die alleen de persoon zelf kan lezen, dus nooit tonen aan de ander of in feed, reacties of meldingen.
   Zichtbaar na aanzetten in Profiel (keuze staat per telefoon in `meta`). Log je samen op de telefoon van de ander, dan is het daar niet te zien. Migratie 0008 is gedraaid op 31-12-2026; die dus nooit meer wijzigen.
 
