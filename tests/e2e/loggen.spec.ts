@@ -401,3 +401,24 @@ test('bericht: hele tekst in Meldingen, stip tot je het scherm opent', async ({ 
   await app.setViewportSize({ width: 320, height: 568 }); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
   await main.getByRole('link', { name: /NIEUWE WEEK/ }).click(); await expect(app.getByRole('heading', { name: 'Trainen' })).toBeVisible(); await tab(app, 'Meldingen'); await expect(main.getByText(long)).toBeVisible(); await expect(main.getByRole('img', { name: 'Nieuw' })).toHaveCount(0)
 })
+
+test('hardlooppagina: vanuit Stats, per periode, met zones, snelste tijden en zonder het traplooptoestel', async ({ app, world }) => {
+  await login(app); await tab(app, 'Stats'); await expect(app.getByRole('link', { name: 'Alles over hardlopen' })).toHaveCount(0)
+  // Verzonnen loopjes: dagen geleden, meters, seconden, hartslag
+  const runs = [[2, 6000, 2400, 150], [6, 6500, 2600, 150], [13, 7000, 2730, 150], [20, 7500, 2850, 150], [30, 6000, 2460, 150], [40, 6500, 2600, 150], [50, 3000, 1080, 160], [70, 9000, 3600, 140], [150, 15000, 6000, 150], [400, 10000, 4000, 150]]
+  for (const [i, [ago, m, s, hr]] of runs.entries()) {
+    const whole = Math.floor(m / 1000), splits = [...Array.from({ length: whole }, (_, k) => [1000, Math.round((s / m) * 1000 + (k % 3) * 6 - k), hr - 12 + k * 3]), [m - whole * 1000, 60, hr + 10]]
+    await world.db.query(`insert into external_activities (user_id, source, external_id, sport, started_at, duration_s, distance_m, elevation_m, avg_hr, max_hr, route, splits) values ($1, 'garmin', $2, 'running', now() - make_interval(days => $3), $4, $5, 20, $6, $7, '', $8)`, [A, `r${i}`, ago, s, m, hr, hr + 19, i === 9 ? null : JSON.stringify(splits)])
+  }
+  await world.db.query(`insert into external_activities (user_id, source, external_id, sport, started_at, duration_s, distance_m, avg_hr, max_hr, route, splits) values ($1, 'garmin', 'trap', 'running', now() - interval '1 day', 1800, 500, 120, 150, '', '[]')`, [A])
+  await app.reload(); await app.getByRole('link', { name: 'Alles over hardlopen' }).click(); const part = (name: string) => app.getByRole('region', { name, exact: true }); await expect(app.getByRole('heading', { name: 'Hardlopen', level: 1 })).toBeVisible()
+  await expect(part('Laatste 4 weken').getByText('4 keer, 27 km')).toBeVisible(); await expect(part('Per week').locator('button')).toHaveCount(13); await expect(app.getByText(/1 activiteit telt hier niet mee/)).toBeVisible(); await expect(app.getByText(/Van 1 loop zijn/)).toBeVisible()
+  await app.waitForTimeout(500); await app.screenshot({ path: 'test-results/schermen/hardlopen.png', fullPage: true })
+  await part('Verloop').getByRole('button', { name: 'Conditie' }).click(); await expect(part('Verloop').getByText(/m per hartslag$/)).toBeVisible(); await part('Verloop').screenshot({ path: 'test-results/schermen/hardlopen-conditie.png' })
+  await app.getByRole('button', { name: '1 jaar' }).click(); await expect(part('Per maand').locator('button')).toHaveCount(12); const bar = part('Per maand').locator('button').first(); await bar.click(); await expect(bar).toHaveAttribute('aria-pressed', 'true'); await expect(part('Per maand').getByText('Niet gelopen')).toBeVisible()
+  await part('Alle loopjes').getByRole('button', { name: 'Alle 9 tonen' }).click(); await expect(part('Alle loopjes').getByRole('link')).toHaveCount(9)
+  await app.getByRole('button', { name: 'Alles', exact: true }).click(); await expect(part('Uitschieters').getByRole('link', { name: /^Verste loop.*15 km/ })).toBeVisible()
+  await app.setViewportSize({ width: 320, height: 568 }); expect(await app.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320); await app.waitForTimeout(300); await app.screenshot({ path: 'test-results/schermen/hardlopen-smal.png', fullPage: true })
+  await part('Snelste tijden').getByRole('link', { name: /^10 km/ }).click(); await expect(app.getByRole('region', { name: 'Per kilometer' })).toBeVisible(); await btn(app, 'Terug').click(); await expect(part('Uitschieters')).toBeVisible()
+  await app.getByRole('group', { name: 'Van wie' }).getByRole('button', { name: 'Bo' }).click(); await expect(app.getByText('Nog geen loopjes')).toBeVisible()
+})

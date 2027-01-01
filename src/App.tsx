@@ -17,6 +17,7 @@ import { Log } from './screens/Log'
 import { Login } from './screens/Login'
 import { Profile } from './screens/Profile'
 import { Done, SessionDetail } from './screens/Session'
+import { Running } from './screens/Running'
 import { Stats } from './screens/Stats'
 import { TemplateEdit } from './screens/TemplateEdit'
 import { Train } from './screens/Train'
@@ -68,6 +69,7 @@ function Shell() {
         <Route path="/activiteit/:id" element={<OutingDetail />} />
         <Route path="/garmin" element={<Garmin />} />
         <Route path="/stats" element={<Stats />} />
+        <Route path="/hardlopen" element={<Running />} />
         <Route path="/meldingen" element={<Notices />} />
         <Route path="/maand/:month" element={<MonthRecap />} />
         <Route path="/profiel" element={<Profile />} />

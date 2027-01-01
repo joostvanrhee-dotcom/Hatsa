@@ -92,6 +92,9 @@ mogelijk dataverlies, privacy of dingen die alleen hij kan doen.
   Een persoonlijk bericht naar allebei verstuurt Joost via de SQL Editor met `select private.notice_all('message', 'titel', 'tekst', '/meldingen')`. Zulke teksten nooit in de repository. Migratie 0010 is gedraaid op 31-12-2026; die dus nooit meer wijzigen.
 - Training van de ander (`0011_training_melding.sql`, `private.push_workouts`): op verzoek van Joost. Melding en bericht bij een afgeronde training met sets, en bij hardlopen of fietsen uit Garmin (zelfde sporten als `COUNTED_SPORTS`).
   Niet bij samen trainen, import, of iets van langer dan 24 uur geleden. De schakelaar in Profiel gaat alleen over de telefoon; in Meldingen staat het altijd. Migratie 0011 is gedraaid op 01-01-2027; die dus nooit meer wijzigen.
+- Hardlooppagina (`src/lib/running.ts`, `screens/Running.tsx`, `/hardlopen`): op verzoek van Joost, zo gedetailleerd mogelijk; link bij Hardlopen in Stats. Alles uit wat er al is, geen migratie.
+  Loopjes korter dan 1 km of buiten 2:30 tot 15:00 per km tellen daar niet mee (`isRun`), want Garmin noemt soms ook een traplooptoestel hardlopen. Conditie = meters per hartslag. Geen voorspelde wedstrijdtijden.
+  In tests alleen ronde, verzonnen loopjes, nooit waarden die op echte trainingen lijken.
 - Ongesteld (`0008_ongesteld.sql`, `src/lib/period.ts`): vinkje bij de eigen training, te zien bij "Vorige keer". Gevoelig: een eigen tabel die alleen de persoon zelf kan lezen, dus nooit tonen aan de ander of in feed, reacties of meldingen.
   Zichtbaar na aanzetten in Profiel (keuze staat per telefoon in `meta`). Log je samen op de telefoon van de ander, dan is het daar niet te zien. Migratie 0008 is gedraaid op 31-12-2026; die dus nooit meer wijzigen.
 

@@ -57,7 +57,7 @@ it('reactie komt versleuteld en ondertekend aan bij de ander, en alleen daar', a
   expect(verify('sha256', Buffer.from(`${h}.${c}`), { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(s, 'base64url'))).toBe(true)
   const claim = JSON.parse(Buffer.from(c, 'base64url').toString()); expect(claim.aud).toBe('https://web.push.apple.com'); expect(claim.exp - Date.now() / 1000).toBeLessThan(86400); expect((await status(A)).key).toBe(k)
   await tick(); expect(got).toHaveLength(1) // nooit dubbel
-  await react(A, A, 'Dank je'); await tick(); expect(got.slice(1).map((g) => g.to).sort()).toEqual([b, b2].sort())
+  await react(A, A, 'Dank je'); await tick(); expect(got.slice(1).map((g) => g.to.endpoint).sort()).toEqual([b, b2].map((p) => p.endpoint).sort())
 })
 it('reactie weg of meldingen uit: dan niets versturen', async () => {
   await on(A); const { c } = await react(B, A, 'oeps'); await t.as(B, `update comments set deleted_at = now() where id = $1`, [c]); await tick(); expect(got).toEqual([]); expect(await n('push_queue')).toBe(0)
