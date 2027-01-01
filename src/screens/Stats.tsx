@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { LineChart } from '../components/LineChart'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { PersonSwitch } from '../components/PersonSwitch'
 import { Segments } from '../components/Segments'
 import { Empty, Screen } from '../components/ui'
@@ -10,6 +10,7 @@ import { kindName } from '../lib/exercises'
 import { metricsFor, nl, progress, type Progress } from '../lib/progress'
 import { km, MAIN_SPORTS, minutes, outingMetrics, outings, sportName } from '../lib/outings'
 import { count, mass, time } from '../lib/overview'
+import { isRun } from '../lib/running'
 import { useStore } from '../lib/store'
 import { finished, incline, isCardio, setsOf, workoutVolume, type FullWorkout } from '../lib/training'
 import type { Exercise, Outing, SetValues } from '../lib/types'
@@ -56,7 +57,7 @@ function Exercises({ rows }: { rows: Row[] }) {
 }
 
 /** Hardlopen, fietsen of wandelen: hoe vaak, hoe ver en het verloop. */
-function Outside({ sport, list }: { sport: string; list: Outing[] }) {
+function Outside({ sport, list, more }: { sport: string; list: Outing[]; more?: ReactNode }) {
   const [metric, setMetric] = useState(''), metrics = outingMetrics(sport).filter((m) => list.some((a) => m.value(a) !== null)), shown = metrics.find((m) => m.name === metric) ?? metrics[0]
   const far = list.reduce((t, a) => t + km(a), 0), long = list.reduce((t, a) => t + minutes(a), 0)
   return (
@@ -65,6 +66,7 @@ function Outside({ sport, list }: { sport: string; list: Outing[] }) {
       {metrics.length > 1 && <Segments label={`Grafiek van ${sportName(sport).toLowerCase()}`} options={metrics.map((m) => m.name)} value={shown.name} onChange={setMetric} />}
       {shown && <LineChart key={shown.name} name={`${sportName(sport)}, ${shown.name.toLowerCase()}`} unit={shown.unit} hint={shown.hint}
         data={list.flatMap((a) => { const value = shown.value(a); return value === null ? [] : [{ date: new Date(a.started_at), value, label: shown.label(value) }] })} />}
+      {more}
     </section>
   )
 }
@@ -81,6 +83,7 @@ export function Stats() {
   const span = PERIODS[period], today = dayKey(new Date()), ago = (w: FullWorkout) => daysBetween(dayKey(w.started_at), today)
   const now = workouts.list.filter((w) => ago(w) < span), before = workouts.list.filter((w) => ago(w) >= span && ago(w) < span * 2)
   const out = workouts.out.filter((a) => daysBetween(dayKey(a.started_at), today) < span)
+  const running = workouts.out.some(isRun) && <Link className="button secondary" to={`/hardlopen?wie=${who}`}>Alles over hardlopen</Link>
   const rows = rowsOf(now), strength = rows.filter((r) => !isCardio(r.exercise.kind)), cardio = rows.filter((r) => isCardio(r.exercise.kind))
   const known = strength.filter((r) => r.progress.state !== 'onbekend'), better = known.filter((r) => r.progress.state === 'beter').length
   const volume = (l: FullWorkout[]) => l.reduce((t, w) => t + workoutVolume(w), 0)
@@ -105,7 +108,7 @@ export function Stats() {
         <div><p className="muted">Cardio</p><p className="headline">{time(blocks.reduce((t, s) => t + (s.duration_s ?? 0), 0) / 60)}{km > 0 && ` en ${nl(km)} km`}</p></div>
         <Exercises key={who} rows={cardio} /></section>}
 
-      {MAIN_SPORTS.map((s) => { const list = out.filter((a) => a.sport === s); return list.length > 0 && <Outside key={`${who}${s}`} sport={s} list={list} /> })}
+      {MAIN_SPORTS.map((s) => { const list = out.filter((a) => a.sport === s); return list.length > 0 ? <Outside key={`${who}${s}`} sport={s} list={list} more={s === 'running' && running} /> : s === 'running' && running && <div key="loop">{running}</div> })}
 
       {now.length > 0 && <section className="card" aria-label="Hoeveel">
         <h2>Hoeveel je deed</h2>

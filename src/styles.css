@@ -334,3 +334,16 @@ body:has(.ticker) { --ticker: 44px; }
 
 /* Bericht in Meldingen: altijd de hele tekst */
 .row .whole { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); font-weight: 400; }
+
+/* Hardlooppagina */
+.columns { display: flex; align-items: flex-end; gap: 3px; }
+.columns button { flex: 1; min-width: 0; height: 136px; padding: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+.columns i { width: 100%; max-width: 24px; min-height: 2px; background: var(--accent); opacity: 0.4; border-radius: 4px 4px 0 0; }
+.columns [aria-pressed='true'] i { opacity: 1; }
+.figure { flex: none; display: grid; text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+.zones { list-style: none; padding: 0; display: grid; gap: 14px; }
+.zones li { display: grid; gap: 6px; }
+.zones .split > span { display: grid; font-weight: 550; }
+.meter { height: 8px; border-radius: 4px; background: var(--tint); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--accent); }
+.compare td, .compare thead th + th { padding-left: 10px; }

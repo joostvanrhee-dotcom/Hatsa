@@ -22,7 +22,7 @@ function Icon({ name }: { name: keyof typeof icons }) {
 
 // Schermen die bij een tab horen, zodat je ook daar ziet waar je bent
 const BELONGS: Record<string, string[]> = {
-  '/': ['sessie', 'activiteit'], '/trainen': ['training', 'klaar', 'sjabloon', 'oefeningen', 'oefening'], '/stats': [], '/meldingen': ['maand'], '/profiel': ['garmin', 'importeren'],
+  '/': ['sessie', 'activiteit'], '/trainen': ['training', 'klaar', 'sjabloon', 'oefeningen', 'oefening'], '/stats': ['hardlopen'], '/meldingen': ['maand'], '/profiel': ['garmin', 'importeren'],
 }
 
 export function TabBar() {
