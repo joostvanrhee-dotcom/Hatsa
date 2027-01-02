@@ -429,3 +429,15 @@ test('hardlooppagina: vanuit Stats, per periode, met zones, snelste tijden en zo
   await part('Snelste tijden').getByRole('link', { name: /^10 km/ }).click(); await expect(app.getByRole('region', { name: 'Per kilometer' })).toBeVisible(); await btn(app, 'Terug').click(); await expect(part('Uitschieters')).toBeVisible()
   await app.getByRole('group', { name: 'Van wie' }).getByRole('button', { name: 'Bo' }).click(); await expect(app.getByText('Nog geen loopjes')).toBeVisible()
 })
+
+test('coach: sleutel maken, kopiëren, vernieuwen en intrekken', async ({ app, world }) => {
+  await app.context().grantPermissions(['clipboard-read', 'clipboard-write']); await login(app); await tab(app, 'Profiel')
+  const card = app.getByRole('region', { name: 'Coach' }), field = card.getByLabel('Sleutel, alleen nu te zien'), works = async (k: string) => (await world.db.query<{ r: unknown }>(`select public.coach_read($1, '2026-01-01', '2026-01-02') r`, [k])).rows[0].r !== null
+  await card.getByRole('button', { name: 'Sleutel maken' }).click(); const first = await field.inputValue(); expect(first).toMatch(/^hatsa_[0-9a-f]{64}$/)
+  await card.getByRole('button', { name: 'Sleutel kopiëren' }).click(); await expect(card.getByText(/^Gekopieerd/)).toBeVisible(); expect(await app.evaluate(() => navigator.clipboard.readText())).toBe(first)
+  await card.scrollIntoViewIfNeeded(); await card.screenshot({ path: 'test-results/schermen/coach.png' }); expect(await works(first)).toBe(true)
+  // Na herladen is de sleutel weg, de toegang niet
+  await app.reload(); await expect(card.getByText(/Laatst gelezen/)).toBeVisible(); await expect(field).toHaveCount(0)
+  await card.getByRole('button', { name: 'Nieuwe sleutel maken' }).click(); await yes(app, 'Maken'); await expect(field).toBeVisible(); expect(await field.inputValue()).not.toBe(first); expect(await works(first)).toBe(false)
+  const second = await field.inputValue(); await card.getByRole('button', { name: 'Toegang intrekken' }).click(); await yes(app, 'Intrekken'); await expect(card.getByText('De toegang is ingetrokken.')).toBeVisible(); await expect(field).toHaveCount(0); expect(await works(second)).toBe(false)
+})

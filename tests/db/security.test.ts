@@ -60,11 +60,11 @@ describe('bezoeker zonder login', () => {
       await expect(t.as('anon', `delete from ${tablename}`), tablename).rejects.toThrow(DENIED)
     }
   })
-  it('kan alleen ping aanroepen', async () => {
+  it('kan alleen ping aanroepen, en coach_read dat zonder sleutel niets geeft', async () => {
     expect((await t.as('anon', `select ping() as ok`)).rows[0].ok).toBe(true)
     const fns = (await t.db.query<{ f: string }>(`select p.oid::regprocedure::text f from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')`)).rows
-    expect(fns.map((r) => r.f)).toEqual(['ping()'])
+    expect(fns.map((r) => r.f).sort()).toEqual(['coach_read(text,date,date)', 'ping()'])
   })
   it('ziet geen foto\'s', async () => {
     await t.as(A, `insert into storage.objects (bucket_id, name) values ('photos', $1)`, [`${A}/w/1.jpg`])
