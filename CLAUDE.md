@@ -111,7 +111,7 @@ Schakelaars (`Switch` in `components/Segments.tsx`) hebben een wit vlak dat meeg
 Niet als de telefoon minder beweging vraagt.
 
 ## Openingsfoto
-Grappige foto met bijschrift, te kiezen in Profiel. Sinds 02-01-2027 op verzoek van Joost een startscherm dat blijft staan tot je tikt: de foto zoomt langzaam, met begroeting,
+Grappige foto met bijschrift, te kiezen in Profiel. Sinds 02-01-2027 op verzoek van Joost een startscherm dat blijft staan tot je omhoog veegt: een blauwe golf volgt de vinger en eronder verschijnt de app (`components/Opening.tsx`). Tikken op het blauw kan ook, voor wie niet kan vegen. De foto zoomt langzaam, met begroeting,
 het bijschrift, elke keer een andere motiverende regel (`src/lib/opening.ts`) en hoe je ervoor staat uit de eigen trainingen.
 Niet tijdens een lopende training, niet als je via een melding op een ander scherm binnenkomt, nooit op het openbare inlogscherm. De nieuwste foto van de twee profielen telt.
 

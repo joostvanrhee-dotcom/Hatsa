@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { useAuth } from '../lib/auth'
 import { greeting, nextLine, standing } from '../lib/opening'
 import { outings } from '../lib/outings'
@@ -13,11 +13,11 @@ let started = false // één keer per keer opstarten, niet bij elk schermbezoek
 type Saved = { path: string; caption: string }
 const saved = (): Saved | null => { try { return JSON.parse(localStorage.getItem(OPENING_KEY) ?? 'null') } catch { return null } }
 
-/** Startscherm met de openingsfoto. Blijft staan tot je tikt. Niet tijdens een training, en niet als je via een melding op een ander scherm binnenkomt. */
+/** Startscherm met de openingsfoto. Blijft staan tot je omhoog veegt. Niet tijdens een training, en niet als je via een melding op een ander scherm binnenkomt. */
 export function Opening() {
   const { db } = useStore(), { profiles } = useAuth(), name = useNames()(db.userId)
   const [show] = useState(() => (started || !/^#?\/?$/.test(location.hash) ? null : saved()))
-  const [url, setUrl] = useState<string | null>(null), [phase, setPhase] = useState<'wait' | 'on' | 'out' | 'gone'>(show ? 'wait' : 'gone')
+  const [url, setUrl] = useState<string | null>(null), [phase, setPhase] = useState<'wait' | 'on' | 'gone'>(show ? 'wait' : 'gone')
 
   const [line, setLine] = useState(''), [fact, setFact] = useState<string | null>(null)
 
@@ -39,11 +39,43 @@ export function Opening() {
     return () => { stop = true; clearTimeout(late); if (made) URL.revokeObjectURL(made) }
   }, [db, show])
 
-  useEffect(() => {
-    if (phase !== 'out') return
-    const t = setTimeout(() => setPhase('gone'), 350)
-    return () => clearTimeout(t)
-  }, [phase])
+  // Het blauw volgt de vinger: `--y` is hoe ver het omhoog is. Eronder komt de app vrij, erboven staat de foto nog.
+  const root = useRef<HTMLDivElement>(null), wave = useRef({ y: 0, frame: 0, leaving: false }), finger = useRef<{ id: number; from: number; y: number; at: number; speed: number; last: number; onBlue: boolean } | null>(null)
+  const rest = () => root.current?.querySelector('button')?.offsetHeight ?? 0, end = () => (root.current ? root.current.clientHeight + root.current.querySelector<HTMLElement>('.wave')!.offsetHeight : 0)
+  const put = (y: number) => { wave.current.y = y; root.current?.style.setProperty('--y', `${y}px`) }
+  function glide(to: number, ms: number, done?: () => void) {
+    cancelAnimationFrame(wave.current.frame)
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { put(to); return done?.() }
+    const from = wave.current.y, start = performance.now()
+    const step = (now: number) => { const t = Math.min(1, Math.max(0, (now - start) / ms)); put(from + (to - from) * (1 - (1 - t) ** 3)); if (t < 1) wave.current.frame = requestAnimationFrame(step); else done?.() }
+    wave.current.frame = requestAnimationFrame(step)
+  }
+  const back = () => glide(rest(), 300)
+  const leave = () => { if (wave.current.leaving) return; wave.current.leaving = true; glide(end(), 650, () => setPhase('gone')) }
+  useEffect(() => { if (phase === 'on') back(); const w = wave.current; return () => cancelAnimationFrame(w.frame) }, [phase])
+
+  function down(e: PointerEvent<HTMLDivElement>) {
+    if (phase !== 'on' || wave.current.leaving || finger.current) return
+    cancelAnimationFrame(wave.current.frame); e.currentTarget.setPointerCapture(e.pointerId)
+    finger.current = { id: e.pointerId, from: e.clientY, y: wave.current.y, at: e.timeStamp, last: e.clientY, speed: 0, onBlue: !!(e.target as Element).closest('.wave') }
+  }
+  function move(e: PointerEvent<HTMLDivElement>) {
+    const f = finger.current
+    if (f?.id !== e.pointerId) return
+    if (e.timeStamp > f.at) f.speed = (f.last - e.clientY) / (e.timeStamp - f.at)
+    f.at = e.timeStamp; f.last = e.clientY
+    put(Math.min(end(), Math.max(rest(), f.y + f.from - e.clientY)))
+  }
+  function up(e: PointerEvent<HTMLDivElement>) {
+    const f = finger.current
+    if (f?.id !== e.pointerId) return
+    finger.current = null
+    const far = f.from - e.clientY, still = e.timeStamp - f.at > 120
+    if (e.type === 'pointercancel') back()
+    else if (far > e.currentTarget.clientHeight * 0.25 || (far > 30 && !still && f.speed > 0.4)) leave()
+    else if (Math.abs(far) < 8) { if (f.onBlue) leave(); else glide(rest() + 48, 180, back) } // naast het blauw getikt: laat zien dat je moet vegen
+    else back()
+  }
 
   // De nieuwste foto van jullie twee alvast klaarzetten voor de volgende keer opstarten
   useEffect(() => {
@@ -63,14 +95,16 @@ export function Opening() {
 
   if (phase === 'gone') return null
   return (
-    <button type="button" className={`splash ${phase}`} aria-label="Doorgaan naar Hatsa!" onClick={() => setPhase(phase === 'on' ? 'out' : 'gone')}>
-      {url && <><span className="photo"><img src={url} alt="Openingsfoto" onLoad={() => setPhase('on')} onError={() => setPhase('gone')} /></span>
-        <span className="welcome">
+    <div ref={root} className={`splash ${phase}`} role="region" aria-label="Startscherm" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      {url && <><div className="scene"><div className="photo"><img src={url} alt="Openingsfoto" draggable={false} onLoad={() => setPhase('on')} onError={() => setPhase('gone')} /></div>
+        <div className="welcome">
           <small>{greeting()} {name}</small>
           <b>{show?.caption || line}</b>
           {show?.caption && <span>{line}</span>}
-          <small className="fact">{fact}</small>
-          <span className="go">Tik om door te gaan</span></span></>}
-    </button>
+          <small className="fact">{fact}</small></div></div>
+        {/* Een knop, zodat het ook zonder vegen kan: met toetsenbord of schermlezer */}
+        <div className="wave"><button type="button" aria-label="Doorgaan naar Hatsa!" onClick={leave}>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg>Veeg omhoog</button></div></>}
+    </div>
   )
 }

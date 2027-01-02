@@ -188,17 +188,18 @@ section.card { scroll-margin-top: calc(12px + env(safe-area-inset-top)); }
 .switch input:checked::before { transform: translateX(20px); }
 .set > span:first-child { min-width: 10px; font-variant-numeric: tabular-nums; }
 
-/* Startscherm met de openingsfoto: blijft staan tot je tikt */
-.splash { position: fixed; inset: 0; z-index: 50; width: 100%; height: 100%; min-height: 0; padding: 0; border-radius: 0; background: var(--surface); color: var(--text); display: flex; flex-direction: column; overflow: hidden; }
+/* Startscherm: veeg omhoog en een blauwe golf (--y hoog) trekt over de foto, met de app eronder */
+.splash { --y: 0px; --wave: 44%; --hint: calc(92px + env(safe-area-inset-bottom)); position: fixed; inset: 0; z-index: 50; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .splash.wait { background: var(--bg); }
 .splash.wait > * { visibility: hidden; }
-.splash .photo { flex: 1; min-height: 0; width: 100%; overflow: hidden; }
-.splash img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; transform-origin: 50% 30%; }
-.welcome { position: relative; width: 100%; margin-top: calc(-1 * var(--radius)); padding: 24px 24px calc(20px + env(safe-area-inset-bottom)); background: var(--surface); border-radius: var(--radius) var(--radius) 0 0; display: grid; gap: 8px; text-align: left; font-weight: 400; }
+.scene { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--surface); clip-path: inset(0 0 max(0px, var(--y) - 22%) 0); }
+.scene .photo { flex: 1; min-height: 0; overflow: hidden; }
+.scene img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; transform-origin: 50% 30%; pointer-events: none; }
+.welcome { position: relative; margin-top: calc(-1 * var(--radius)); padding: 24px 24px calc(var(--hint) + 8px); background: var(--surface); border-radius: var(--radius) var(--radius) 0 0; display: grid; gap: 8px; }
 .welcome b { font-size: 28px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; overflow-wrap: anywhere; }
 .welcome .fact { min-height: 21px; color: var(--accent); font-weight: 600; }
-.welcome .go { margin-top: 8px; height: var(--button-height); border-radius: var(--radius-button); background: var(--accent); color: var(--surface); display: grid; place-content: center; font-weight: 600; }
-.splash.out { opacity: 0; }
+.wave { position: absolute; top: 100%; left: -12%; width: 124%; height: var(--wave); background: var(--accent); border-radius: 50% / 48px; transform: translateY(calc(-1 * var(--y))); will-change: transform; }
+.wave button { width: 100%; height: var(--hint); padding: 14px 0 env(safe-area-inset-bottom); background: none; color: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; }
 
 /* Knoppen die een link of bestandskiezer zijn */
 .button { display: grid; place-content: center; text-align: center; text-decoration: none; font-size: 16px; font-weight: 600; cursor: pointer; color: var(--accent); }
@@ -321,8 +322,7 @@ body:has(.ticker) { --ticker: 44px; }
   .splash.on .welcome > :nth-child(2) { animation-delay: 0.12s; }
   .splash.on .welcome > :nth-child(3) { animation-delay: 0.24s; }
   .splash.on .welcome > :nth-child(4) { animation-delay: 0.36s; }
-  .splash.on .welcome > :nth-child(5) { animation-delay: 0.48s; }
-  .splash.out { opacity: 1; transform: translateY(-100%); transition: transform 0.35s cubic-bezier(0.5, 0, 0.8, 0.4); }
+  .wave svg { animation: wenken 1.6s ease-in-out infinite; }
   .draw { animation: teken 0.35s ease-out; }
   .segments i { transition: transform 0.28s cubic-bezier(0.3, 0.7, 0.2, 1), width 0.28s cubic-bezier(0.3, 0.7, 0.2, 1); }
   .segments button { transition: color 0.2s; }
@@ -331,6 +331,7 @@ body:has(.ticker) { --ticker: 44px; }
 @keyframes verder { from { transform: translateX(32px); opacity: 0; } }
 @keyframes terug { from { transform: translateX(-32px); opacity: 0; } }
 @keyframes inzoomen { to { transform: scale(1.12); } }
+@keyframes wenken { 50% { transform: translateY(-7px); } }
 @keyframes omhoog { from { transform: translateY(28px); opacity: 0; } }
 @keyframes verschijn { from { opacity: 0; } }
 @keyframes teken { from { stroke-dasharray: 1 2; stroke-dashoffset: 1; } to { stroke-dasharray: 1 2; stroke-dashoffset: 0; } }
