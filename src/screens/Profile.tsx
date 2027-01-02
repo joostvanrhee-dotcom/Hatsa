@@ -155,7 +155,7 @@ function OpeningPhoto() {
 
   return (
     <section className="card">
-      <div><h2>Openingsfoto</h2><p className="muted">Verschijnt kort als je Hatsa! opent, bij jullie allebei. De nieuwste telt.</p></div>
+      <div><h2>Openingsfoto</h2><p className="muted">Het startscherm van Hatsa!, bij jullie allebei. De nieuwste telt.</p></div>
       {me?.opening_path && <>
         <div className="opening-preview"><Picture path={me.opening_path} alt="Jouw openingsfoto" /></div>
         <form onSubmit={(e) => { e.preventDefault(); const c = String(new FormData(e.currentTarget).get('caption')).trim(); void run(() => change({ opening_caption: c }), 'Bijschrift opgeslagen.') }}>
