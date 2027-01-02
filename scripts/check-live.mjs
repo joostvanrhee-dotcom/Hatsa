@@ -27,6 +27,11 @@ check(!route.ok, 'routes zijn dicht voor bezoekers')
 const splits = await get('/rest/v1/rpc/garmin_splits_save', { method: 'POST', body: '{"p_id":"00000000-0000-4000-8000-000000000000","p_splits":[]}' })
 check(!splits.ok, 'kilometers zijn dicht voor bezoekers')
 
+const coachKey = await get('/rest/v1/rpc/coach_key_new', { method: 'POST', body: '{}' })
+check(!coachKey.ok, 'coach-sleutels zijn dicht voor bezoekers')
+const coach = await get('/rest/v1/rpc/coach_read', { method: 'POST', body: '{"p_key":"onbekend","p_from":"2026-01-01","p_to":"2026-01-02"}' })
+check(coach.status === 404 || (coach.ok && (await coach.json()) === null), coach.status === 404 ? 'coach staat nog niet in de database' : 'coach leest niets zonder geldige sleutel')
+
 const push = await get('/rest/v1/rpc/push_status', { method: 'POST', body: '{"p_endpoint":""}' })
 check(!push.ok, 'meldingen zijn dicht voor bezoekers')
 

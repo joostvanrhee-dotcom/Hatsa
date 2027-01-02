@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Avatar } from '../components/Avatar'
+import { CoachCard } from '../components/CoachCard'
 import { PushCard } from '../components/PushCard'
 import { Picture } from '../components/Photos'
 import { OPENING_KEY } from '../components/Opening'
@@ -92,6 +93,7 @@ export function Profile() {
       <PeriodCard />
       <ProfilePhoto />
       <OpeningPhoto />
+      <CoachCard />
       <Link className="secondary button" to="/garmin">Garmin</Link>
       <Link className="secondary button" to="/importeren">Oude trainingen importeren</Link>
 
