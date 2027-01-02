@@ -111,8 +111,9 @@ Schakelaars (`Switch` in `components/Segments.tsx`) hebben een wit vlak dat meeg
 Niet als de telefoon minder beweging vraagt.
 
 ## Openingsfoto
-Grappige foto met bijschrift, te kiezen in Profiel. Verschijnt 2,5 seconde bij het opstarten en is dan weg (keuze van Joost); tikken sluit hem.
-Niet tijdens een lopende training, nooit op het openbare inlogscherm. De nieuwste van de twee profielen telt.
+Grappige foto met bijschrift, te kiezen in Profiel. Sinds 02-01-2027 op verzoek van Joost een startscherm dat blijft staan tot je tikt: de foto zoomt langzaam, met begroeting,
+het bijschrift, elke keer een andere motiverende regel (`src/lib/opening.ts`) en hoe je ervoor staat uit de eigen trainingen.
+Niet tijdens een lopende training, niet als je via een melding op een ander scherm binnenkomt, nooit op het openbare inlogscherm. De nieuwste foto van de twee profielen telt.
 
 ## Privacy
 Nooit in de repository: trainingsdata, foto's, WhatsApp-export, geheime sleutels. Alles daarvan staat in `prive/` (niet in git). De repository is openbaar.
