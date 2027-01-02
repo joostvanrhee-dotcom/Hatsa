@@ -1,10 +1,12 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { Opening } from './components/Opening'
 import { SessionBar } from './components/SessionBar'
 import { TabBar } from './components/ui'
 import { AuthProvider, useAuth } from './lib/auth'
+import { markMessages, markTapped, messagesAbout } from './lib/comments'
 import { direction, wasTapped } from './lib/motion'
 import { StoreProvider, useStore } from './lib/store'
 import { ExerciseEdit, Exercises } from './screens/Exercises'
@@ -37,14 +39,21 @@ function ScreenChange() {
   return null
 }
 
-/** Op een melding getikt terwijl Hatsa! al open staat: ga erheen zonder opnieuw te laden. */
+/** Op een melding getikt: ga erheen zonder opnieuw te laden, en haal het stipje bij Meldingen weg als er verder niets openstaat. */
 function OpenNotice() {
-  const go = useNavigate(), { sync } = useStore()
+  const go = useNavigate(), { db, sync } = useStore(), { pathname } = useLocation(), [params, setParams] = useSearchParams(), tapped = params.get('melding')
   useEffect(() => {
-    const on = (e: MessageEvent) => { const path = e.data?.open; if (typeof path === 'string' && /^\/(?!\/)/.test(path)) { void sync.run(); go(path) } }
+    const on = (e: MessageEvent) => { const path = e.data?.open; if (typeof path === 'string' && /^\/(?!\/)/.test(path)) { void markTapped(db, e.data.id); void sync.run(); go(path) } }
     navigator.serviceWorker?.addEventListener('message', on)
     return () => navigator.serviceWorker?.removeEventListener('message', on)
-  }, [go, sync])
+  }, [db, go, sync])
+  // Hatsa! was dicht: dan staat in het adres op welke melding is getikt
+  useEffect(() => {
+    if (!tapped) return
+    void markTapped(db, tapped); setParams((p) => { p.delete('melding'); return p }, { replace: true })
+  }, [db, tapped, setParams])
+  const seen = useLiveQuery(() => messagesAbout(db, pathname), [db, pathname])?.join()
+  useEffect(() => { if (seen) void markMessages(db, seen.split(',')) }, [db, seen])
   return null
 }
 
