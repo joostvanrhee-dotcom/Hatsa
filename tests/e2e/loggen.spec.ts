@@ -441,3 +441,22 @@ test('coach: sleutel maken, kopiëren, vernieuwen en intrekken', async ({ app, w
   await card.getByRole('button', { name: 'Nieuwe sleutel maken' }).click(); await yes(app, 'Maken'); await expect(field).toBeVisible(); expect(await field.inputValue()).not.toBe(first); expect(await works(first)).toBe(false)
   const second = await field.inputValue(); await card.getByRole('button', { name: 'Toegang intrekken' }).click(); await yes(app, 'Intrekken'); await expect(card.getByText('De toegang is ingetrokken.')).toBeVisible(); await expect(field).toHaveCount(0); expect(await works(second)).toBe(false)
 })
+
+test('op een telefoonmelding tikken haalt het stipje weg, tenzij er nog iets openstaat', async ({ app, world }) => {
+  const ids = [1, 2, 3, 4].map((n) => `20000000-0000-4000-8000-00000000000${n}`), act = '30000000-0000-4000-8000-000000000001'
+  await world.db.query(`insert into external_activities (id, user_id, source, external_id, sport, started_at, duration_s, distance_m, route, splits) values ($1, $2, 'garmin', 'x', 'running', now(), 2400, 6000, '', '[]')`, [act, B])
+  const say = (id: string, path: string) => world.db.query(`insert into notices (id, user_id, title, body, path) values ($1, $2, 'Bericht', 'x', $3)`, [id, A, path])
+  await say(ids[0], `/activiteit/${act}`); await say(ids[1], '/trainen')
+  await login(app); const dot = app.getByRole('navigation').getByRole('img', { name: 'Nieuw' }); await expect(dot).toBeVisible()
+  const tap = (open: string, id: string) => app.evaluate((data) => { navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data })) }, { open, id })
+  // Hatsa! stond open. Eén gelezen, de andere nog niet: het stipje blijft
+  await tap(`/activiteit/${act}`, ids[0]); await expect(app).toHaveURL(new RegExp(act)); await app.waitForTimeout(500); await expect(dot).toBeVisible()
+  await tap('/trainen', ids[1]); await expect(app.getByRole('heading', { name: 'Trainen' })).toBeVisible(); await expect(dot).toHaveCount(0)
+  // Hatsa! was dicht, en het bericht komt pas bij het openen binnen
+  await app.goto('about:blank'); await say(ids[2], '/trainen'); await app.goto(`/#/trainen?melding=${ids[2]}`); await expect(app).toHaveURL(/#\/trainen$/)
+  await expect.poll(() => app.evaluate(async (id) => { const name = (await indexedDB.databases()).map((d) => d.name!).find((n) => n.startsWith('hatsa-'))!
+    return new Promise((ok) => { const r = indexedDB.open(name); r.onsuccess = () => { const q = r.result.transaction('notices').objectStore('notices').get(id); q.onsuccess = () => { r.result.close(); ok(!!q.result) } } }) }, ids[2])).toBe(true)
+  await app.waitForTimeout(300); await expect(dot).toHaveCount(0)
+  // De training zelf bekijken, zonder op de melding te tikken, telt ook
+  await say(ids[3], `/activiteit/${act}`); await app.reload(); await expect(dot).toBeVisible(); await tab(app, 'Feed'); await app.locator('.activity').first().click(); await expect(dot).toHaveCount(0)
+})

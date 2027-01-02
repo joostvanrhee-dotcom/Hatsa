@@ -45,4 +45,11 @@ export async function messages(db: HatsaDb): Promise<(Message & { unread: boolea
   return (await db.notices.toArray()).map((m) => ({ ...m, unread: dayKey(m.created_at) >= since && !read.has(messageKey(m.id)) }))
 }
 export const markMessages = (db: HatsaDb, ids: string[]) => db.meta.bulkPut(ids.map((id) => ({ key: messageKey(id), value: '1' })))
+/** Op een telefoonmelding getikt: die ene is gelezen, ook als het bericht zelf nog niet is opgehaald. */
+export const markTapped = async (db: HatsaDb, id: unknown) => {
+  if (typeof id === 'string' && /^[0-9a-f-]{36}$/.test(id)) await db.meta.bulkPut([messageKey(id), readKey(id)].map((key) => ({ key, value: '1' })))
+}
+/** Berichten over deze ene training of activiteit: wie die bekijkt, heeft ze gezien. Niet voor algemene schermen zoals Trainen. */
+export const messagesAbout = async (db: HatsaDb, path: string) =>
+  /^\/(sessie|activiteit)\//.test(path) ? (await messages(db)).filter((m) => m.unread && m.path === path).map((m) => m.id) : []
 export const anyUnread = async (db: HatsaDb) => (await Promise.all([notices(db), commentNotices(db), messages(db)])).some((l) => l.some((n) => n.unread))
